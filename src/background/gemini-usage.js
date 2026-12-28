@@ -27,7 +27,16 @@ async function loadUsage() {
     if (!usageMem.models || typeof usageMem.models !== 'object') usageMem.models = {};
     if (!Array.isArray(usageMem.eps)) usageMem.eps = [];
     if (!Array.isArray(usageMem.history)) usageMem.history = [];
-    if (!usageMem.keyStats || typeof usageMem.keyStats !== 'object') usageMem.keyStats = {};
+    const savedStats = usageMem.keyStats && typeof usageMem.keyStats === 'object' ? Object.entries(usageMem.keyStats) : [];
+    usageMem.keyStats = {};
+    for (const [keyId, raw] of savedStats.slice(-24)) {
+      if (!keyId || keyId === '__proto__' || keyId === 'prototype' || keyId === 'constructor' || !raw || typeof raw !== 'object') continue;
+      usageMem.keyStats[keyId.slice(0, 100)] = {
+        n: Math.max(0, Math.floor(Number(raw.n) || 0)),
+        lastAt: Math.max(0, Number(raw.lastAt) || 0),
+        model: String(raw.model || '').slice(0, 80)
+      };
+    }
   }
   const day = pacificDay();
   if (usageMem.day !== day) {
@@ -106,8 +115,9 @@ async function usageRate429(model, keyId) {
   if (!keyId) return;
   const u = await loadUsage();
   const id = String(keyId).slice(0, 100);
+  if (id === '__proto__' || id === 'prototype' || id === 'constructor') return;
   const stat = u.keyStats[id] || { n: 0 };
-  stat.n++;
+  stat.n = Math.max(0, Math.floor(Number(stat.n) || 0)) + 1;
   stat.lastAt = Date.now();
   stat.model = String(model || '').slice(0, 80);
   u.keyStats[id] = stat;

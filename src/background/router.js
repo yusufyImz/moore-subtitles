@@ -139,7 +139,10 @@ const HANDLERS = {
   exportReport({ tabId }) { return buildEpisodeReport(tabId); },
   async clearCache() { return { ok: true, cleared: await clearCache() }; },
   clearProfile() { return clearProfileData(); },
-  async exportCache({ msg }) { return { ok: true, backup: await exportCacheBackup(msg.includeCache !== false) }; },
+  async exportCache({ msg }) {
+    const backup = await exportCacheBackup(msg.includeCache !== false);
+    return backup && backup.ok === false ? backup : { ok: true, backup };
+  },
   importCache({ msg }) { return importCacheBackup(msg.backup); },
 
   setGlossary({ tabId, msg }) { return setGlossary(tabId, msg.glossary, msg.seriesKey, msg.seriesGlossary); },

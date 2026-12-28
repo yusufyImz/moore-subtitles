@@ -11,6 +11,7 @@ const WORD_CACHE_MAX = 200;
 const PREF_LANG_MAX = 12;
 const IMPORT_LINE_MAX = 2000;          // yedekteki tek çeviri satırı
 const IMPORT_SERIES_MAX = 200;         // yedekten gelen seri sözlüğü sayısı
+const PROFILE_BACKUP_MAX_BYTES = 30 * 1024 * 1024;
 const SERIES_KEY_MAX = 120;
 const SYNC_SERIES_MAX = 100;
 const SYNC_EPISODE_MAX = 500;
@@ -520,6 +521,10 @@ async function exportCacheBackup(includeCache) {
     entries
   };
   if (includeCache !== false) backup.cidx = Array.isArray(all.cidx) ? all.cidx : [];
+  const encoded = new TextEncoder().encode(JSON.stringify(backup, null, 2));
+  if (encoded.byteLength > PROFILE_BACKUP_MAX_BYTES) {
+    return { ok: false, error: 'Yedek 30 MB sınırını aşıyor. Önbelleği çıkartıp yeniden deneyin.' };
+  }
   return backup;
 }
 

@@ -79,6 +79,18 @@ describe('Phase 4 profile and study tools', () => {
     assert.equal(env.storage.gem.quotaSaver, false);
   });
 
+  it('refuses oversized cache backups instead of exporting files that import will reject', async () => {
+    const env = makeBgEnv();
+    env.storage.cidx = ['large-episode'];
+    env.storage['c:large-episode'] = ['x'.repeat(30 * 1024 * 1024)];
+    const result = await env.ctx.exportCacheBackup(true);
+    assert.equal(result.ok, false);
+    assert.match(result.error, /30 MB/);
+    const profileOnly = await env.ctx.exportCacheBackup(false);
+    assert.equal(profileOnly.ok, undefined);
+    assert.deepEqual(Object.keys(profileOnly.entries), []);
+  });
+
   it('exports Anki CSV and TSV with full sentence context, series, and playback time', async () => {
     const env = makeBgEnv();
     env.storage.vocab = [{
@@ -151,6 +163,20 @@ describe('Phase 4 profile and study tools', () => {
     assert.equal(cache.hits, 1);
     assert.equal(cache.misses, 1);
     assert.equal(cache.hitRate, 0.5);
+  });
+
+  it('bounds usage history and key telemetry memory while dropping unsafe stored property names', async () => {
+    const history = Array.from({ length: 20 }, (_, i) => ({
+      day: '2026-01-' + String(i + 1).padStart(2, '0'), n: i, inTok: 0, outTok: 0, thinkTok: 0
+    }));
+    const keyStats = Object.fromEntries(Array.from({ length: 30 }, (_, i) => ['k' + i, { n: i + 1 }]));
+    Object.defineProperty(keyStats, '__proto__', { value: { n: 9 }, enumerable: true });
+    const { ctx } = makeBgEnv(null, { localData: { gemUsage: { history, keyStats } } });
+    const usage = await ctx.usageSummary('gemini-2.5-flash');
+    assert.equal(usage.history.length, 14);
+    assert.equal(usage.history[0].day, '2026-01-07');
+    assert.ok(usage.keyStats.length <= 24);
+    assert.equal(usage.keyStats.some((item) => item.keyId === '__proto__'), false);
   });
 
   it('records an actual Gemini 429 against the failing key without persisting its credential', async () => {

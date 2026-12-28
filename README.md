@@ -23,8 +23,8 @@
   - Türkçe yazım denetimi (`src/data/tr-words.txt`), bölüm cilalama, aranabilir satır denetçisi ve kalıcı elle düzeltme
   - Yerel **`.ass`** (stiller ve konum etiketleri korunarak), **`.srt`** ve **çift dil** dışa aktarma
   - Çift altyazıda kelimeye dokunarak sözlük kartı açma, seri/zaman ve tam cümle bağlamı tutan **Anki CSV/TSV** kelime defteri
-  - Profil yedeği (ayarlar, sözlükler, kelime defteri ve senkron belleği); çeviri önbelleği isteğe bağlıdır, Gemini anahtarları yedeğe alınmaz
-  - Gemini günlük istek/token grafiği, anahtar bazlı 429 geçmişi ve oturumluk önbellek isabet oranı
+  - Profil yedeği (ayarlar, sözlükler, kelime defteri ve senkron belleği); çeviri önbelleği isteğe bağlıdır, Gemini anahtarları yedeğe alınmaz ve dosya boyutu 30 MB ile sınırlıdır
+  - Gemini günlük istek/token grafiği (son 14 gün), en çok 24 anahtar için 429 geçmişi ve oturumluk önbellek isabet oranı
   - Cihaz içi (internetsiz) **`opus-mt-tc-big-en-tr`** desteği (WebAssembly / Transformers.js)
   - **Önbellek yeniden kullanımı**: farklı Gemini modelleri ve Google yedeği arasında kısmi önbellek devralma (`150` bölüm sınırı, yedekten içe aktarmada `200`)
 
