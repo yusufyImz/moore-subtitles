@@ -17,7 +17,7 @@
 - **Çoklu Gemini Anahtar Havuzu (12 anahtara kadar)**: Hem yeni Google AI Studio **`AQ.…`** auth anahtarlarını hem klasik **`AIza…`** anahtarlarını destekler. Virgül veya satır sonuyla toplu yapıştırma, `GEMINI_API_KEY=` / etiket temizleme, popup ve ayarlarda **Göster/Gizle** düğmesi ve `429` gelene kadar aynı anahtarda kalıp (sticky-until-429) anında sıradaki sağlıklı anahtara/modele geçme.
 - **Sıfır Gecikmeli Yedekleme & Soğuma Kalıcılığı**: Günlük kota veya hız sınırında (429) beklemeden Google Çeviri'ye geçer; soğuma süreleri MV3 `chrome.storage.session` ve `chrome.alarms` ile servis çalışanı uykuya geçse de korunur.
 - **Model Önceliği & Kota Koruma**: `Dengeli (Flash → Gemma → Lite)`, `Hız odaklı`, `Yüksek kota` sıralamaları, `quotaSaver` (ek istekleri ve bağlamı kısma), Gemini duraklatma anahtarı ve `usageMetadata` token/istek takibi.
-- **Warm Obsidian Cinema Studio Arayüzü**: Supersampled `16`/`32`/`48`/`128` PNG simgeler, inline SVG ikonlar, `0ms` açılış boyaması (`Snap`), **Bölüm** sekmesinin üstünde tıklanabilir **Canlı Motor Özet Çubuğu** (masaüstü ve mobil uyumlu).
+- **Warm Obsidian Cinema Studio Arayüzü**: Supersampled `16`/`32`/`48`/`128` PNG simgeler, inline SVG ikonlar, popup açılışında senkron `Snap` ilk çizimi ve **Bölüm** sekmesinin üstünde tıklanabilir **Canlı Motor Özet Çubuğu** (masaüstü ve mobil uyumlu).
 - **Akıllı Altyazı Motoru**:
   - `ASS` / `SRT` / `WebVTT` ayrıştırma, sahne ayracı, konuşana göre renk, şarkı sözü gizleme, dizi sözlüğü ve Japonca hitap eki kontrolü
   - Türkçe yazım denetimi (`src/data/tr-words.txt`), bölüm cilalama, aranabilir satır denetçisi ve kalıcı elle düzeltme
@@ -89,7 +89,7 @@ flowchart LR
 │   ├── options/             # Gelişmiş ayarlar sayfası
 │   ├── page/                # MAIN dünya ağ yakalama kancası (inject.js)
 │   └── popup/               # Warm Obsidian popup arayüzü
-└── tests/                   # Node.js built-in test runner (28 test)
+└── tests/                   # Node.js built-in test runner
 ```
 
 ## Geliştirme ve Testler
@@ -97,9 +97,22 @@ flowchart LR
 Node.js 20+ (önerilen: 22):
 
 ```bash
-npm run lint:syntax   # 53 JS dosyasının sözdizimini doğrular
-npm test              # 28 birim ve entegrasyon testini çalıştırır
+npm run lint:syntax   # src/ ve tests/ altındaki JavaScript dosyalarının sözdizimini doğrular
+npm test              # birim ve entegrasyon testlerini çalıştırır
 ```
+
+## Teslim Doğrulaması ve Kaynak Sınırları
+
+Faz 5 doğrulaması Node.js 22 ile GitHub Actions'taki `Syntax & Unit Tests` işi ve yerelde `npm run lint:syntax` / `npm test` komutlarıyla yapılır. Ek kontrol olarak `git diff --check` çalıştırılır. Test çıktısındaki test ve JavaScript dosyası sayıları yeni testler eklendikçe değişir; sabit sayı garantisi değildir.
+
+Arayüz ve depolama kaynak kullanımı için uygulanan sınırlar:
+
+- Popup başlangıç yükü kelime defteri kaydını en fazla 20 öğeyle döndürür; tam liste kullanıcı açınca istenir. Satır denetçisi aynı anda en fazla 35 satır DOM'a çizer.
+- Gemini grafiği son 14 günlük özetle, anahtar 429 geçmişi en fazla 24 anahtarla sınırlıdır. Önbellek isabet oranı yalnızca servis çalışanının mevcut oturumu için tutulur.
+- Kelime çeviri LRU önbelleği 200 öğe, kelime defteri 1.000 kayıt, çeviri cache'i 150 bölümle sınırlıdır. Yedekten cache içe aktarma en fazla 200 bölümü kabul eder; profil yedeğinin içe/dışa aktarma sınırı 30 MB'dir.
+- Ölçümler gerçek Crunchyroll oturumunda cihazlar arası performans benchmark'ı değildir. İlk boyama süresi veya bellek tepe değeri için sayısal garanti verilmez; paket ayrıca gerçek tarayıcıda manuel oynatma/overlay kontrolü gerektirir.
+
+PR doğrulaması: GitHub CI, `npm run lint:syntax` ve `npm test` adımlarını çalıştırır. Kod inceleme servisleri otomatik incelemeyi atlayabilir; birleştirmeden önce manuel PR incelemesi gereklidir.
 
 Temiz dağıtım paketi oluşturmak için (`tests/` ve `package.json` hariç):
 

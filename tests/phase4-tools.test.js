@@ -179,6 +179,15 @@ describe('Phase 4 profile and study tools', () => {
     assert.equal(usage.keyStats.some((item) => item.keyId === '__proto__'), false);
   });
 
+  it('limits popup bootstrap vocabulary payload while preserving the full count', async () => {
+    const vocab = Array.from({ length: 30 }, (_, i) => ({ word: 'word' + i, tr: 'çeviri' + i }));
+    const env = makeBgEnv(null, { localData: { vocab } });
+    const payload = await env.dispatch('getPopupData');
+    assert.equal(payload.vocabCount, 30);
+    assert.equal(payload.vocab.length, 20);
+    assert.equal(payload.vocab[19].word, 'word19');
+  });
+
   it('records an actual Gemini 429 against the failing key without persisting its credential', async () => {
     const env = makeBgEnv(async () => makeResp(429, { error: { message: 'Resource exhausted' } }));
     await assert.rejects(env.ctx.gemPostAdaptive({
