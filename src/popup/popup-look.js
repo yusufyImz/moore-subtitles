@@ -1,0 +1,75 @@
+// popup-look.js: ayar anahtarları, senkron ve görünüm düğmeleri.
+// Her değişiklik chrome.storage.local 'settings' içine yazılır; içerik betiği oradan okur.
+'use strict';
+
+(() => {
+  const UI = MooreUI;
+  const P = MoorePopup;
+  const $ = UI.byId;
+  const switches = Array.from(document.querySelectorAll('button.sw[data-key]'));
+  const DELAY_STEP = 0.5;
+  const FONT_STEP = 0.1;
+  const POS_STEP = 3;
+  let chain = Promise.resolve();
+  let pending = 0; // yazılmayı bekleyen değişiklik varken dışarıdan gelen eski değer ekranı geri almasın
+
+  function render(s) {
+    switches.forEach((b) => UI.setSwitch(b, s[b.dataset.key] === true));
+    const d = Number(s.delay) || 0;
+    UI.setBtnText($('btnDelayReset'), UI.fmt.delay(d));
+    $('btnDelayReset').classList.toggle('on', Math.abs(d) >= 0.05);
+    $('valFont').textContent = UI.fmt.pct(s.fontScale || 1);
+    $('valPos').textContent = UI.fmt.pos(s.position);
+    UI.setBtnText($('btnAnchor'), 'Yer: ' + UI.anchorName(s.anchor));
+    UI.setBtnText($('btnBg'), 'Arka plan ' + UI.fmt.pct(s.bgOpacity));
+    UI.setBtnText($('btnColor'), 'Renk: ' + UI.colorName(s.color));
+    UI.setBtnText($('btnFont'), 'Yazı tipi: ' + UI.fontOf(s.font)[1]);
+  }
+
+  // Ekrana hemen yansıt, depoya sırayla yaz (art arda dokunuşlar birbirini ezmesin)
+  function save(patch) {
+    P.settings = Object.assign({}, P.settings, patch);
+    render(P.settings);
+    pending++;
+    chain = chain.then(() => UI.Settings.save(patch)).catch(() => null).then((r) => { pending--; return r; });
+    return chain;
+  }
+
+  // Yayın değişimi gerektiren ayarlar sekme yenilenince geçerli olur
+  function askReload() {
+    if (P.tabId == null) return;
+    $('btnReloadTab').hidden = false;
+    UI.setMsg($('tabMsg'), 'Bu değişiklik sekme yenilenince geçerli olur.', false);
+  }
+
+  switches.forEach((b) => b.addEventListener('click', () => {
+    save({ [b.dataset.key]: P.settings[b.dataset.key] !== true });
+    // Orijinal altyazı gizliyken eklentiyi açıp kapatmak oynatıcıya verilen altyazıyı değiştirir
+    if (b.dataset.reload || (b.dataset.key === 'enabled' && P.settings.hideOriginal)) askReload();
+  }));
+
+  const step = (key, delta) => save({ [key]: UI.clamp(key, (Number(P.settings[key]) || 0) + delta) });
+  $('btnDelayMinus').addEventListener('click', () => step('delay', -DELAY_STEP));
+  $('btnDelayPlus').addEventListener('click', () => step('delay', DELAY_STEP));
+  $('btnDelayReset').addEventListener('click', () => save({ delay: 0 }));
+  $('btnFontMinus').addEventListener('click', () => step('fontScale', -FONT_STEP));
+  $('btnFontPlus').addEventListener('click', () => step('fontScale', FONT_STEP));
+  $('btnPosDown').addEventListener('click', () => step('position', -POS_STEP));
+  $('btnPosUp').addEventListener('click', () => step('position', POS_STEP));
+  $('btnAnchor').addEventListener('click', () => save({ anchor: UI.nextOf(UI.ANCHORS.map((a) => a[0]), P.settings.anchor) }));
+  $('btnBg').addEventListener('click', () => save({ bgOpacity: UI.nextBg(P.settings.bgOpacity) }));
+  $('btnColor').addEventListener('click', () => save({ color: UI.nextOf(CRTR_COLORS.map((c) => c[0]), P.settings.color) }));
+  $('btnFont').addEventListener('click', () => save({ font: UI.nextOf(CRTR_FONTS.map((f) => f[0]), P.settings.font) }));
+
+  $('btnReloadTab').addEventListener('click', async () => {
+    if (P.tabId == null) return;
+    await P.ctl('saveResume'); // yenilemeden sonra aynı saniyeden sürsün
+    try { await chrome.tabs.reload(P.tabId); } catch (e) {}
+    $('btnReloadTab').hidden = true;
+    UI.setMsg($('tabMsg'), 'Sekme yenileniyor…', false);
+  });
+
+  UI.Settings.onChange((s) => { if (pending) return; P.settings = s; render(s); });
+  render(P.settings);
+  UI.Settings.load().then((s) => { if (pending) return; P.settings = s; render(s); });
+})();

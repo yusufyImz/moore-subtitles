@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="color-scheme" content="dark light" />
+  <title>Moore Subtitles · İnternetsiz çeviri</title>
+  <!-- Kendi içinde biçim: sayfa Crunchyroll sekmesinde gizli çerçeve olarak da açılır, başka dosyaya bağlanmaz -->
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b0b0e; --surface: #14141a; --surface-2: #1e1e27; --surface-hover: #272733; --field: #0e0e13;
+      --line: rgba(255,255,255,.08); --line-strong: rgba(255,255,255,.15);
+      --text: #f4f4f7; --muted: #9898a8; --accent: #f57c24; --accent-hi: #ff9442; --accent-ink: #170901;
+      --bad: #fb7185; --bad-bg: rgba(244,63,94,.15); --tap: 44px;
+    }
+    @media (prefers-color-scheme: light) {
+      :root {
+        color-scheme: light;
+        --bg: #f5f3ef; --surface: #ffffff; --surface-2: #efece6; --surface-hover: #e6e2da; --field: #faf9f6;
+        --line: rgba(20,20,24,.09); --line-strong: rgba(20,20,24,.16);
+        --text: #16161a; --muted: #5d5d6b; --accent: #d95a00; --accent-hi: #ec6d10; --accent-ink: #ffffff;
+        --bad: #be123c; --bad-bg: rgba(190,18,60,.11);
+      }
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body {
+      margin: 0 auto; max-width: 700px; padding: 14px 12px calc(18px + env(safe-area-inset-bottom));
+      background: radial-gradient(120% 80% at 50% -18%, rgba(245,124,36,.1), transparent 65%), var(--bg);
+      color: var(--text);
+      font: 14px/1.5 "Inter", "SF Pro Text", system-ui, -apple-system, "Segoe UI", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .hdr, .brand { display: flex; align-items: center; gap: 10px; margin: 4px 0 12px; }
+    .brand-mark { width: 32px; height: 32px; flex: none; filter: drop-shadow(0 2px 6px rgba(245,124,36,.22)); }
+    .brand-name { font-weight: 700; font-size: 15px; letter-spacing: -.015em; }
+    .brand-sub, .hint, .lbl { color: var(--muted); font-size: 13px; }
+    .lbl { display: block; margin-bottom: 5px; font-weight: 550; }
+    h2 { margin: 0 0 9px; display: flex; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+    h2 .ico { color: var(--accent); }
+    .card {
+      background: var(--surface); border: 1px solid var(--line); border-radius: 13px;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.05), 0 2px 10px rgba(0,0,0,.24);
+      padding: 15px; margin: 12px 0;
+    }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    svg.ico { display: inline-block; flex: none; vertical-align: middle; }
+    button {
+      min-height: var(--tap); padding: 9px 14px; border-radius: 10px; border: 1px solid var(--line);
+      background: var(--surface-2); color: var(--text); font: 600 13.5px/1.2 inherit; font-family: inherit;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      transition: background-color .14s ease, border-color .14s ease, transform .1s ease;
+    }
+    button:hover:not(:disabled) { background: var(--surface-hover); border-color: var(--line-strong); }
+    button:active:not(:disabled) { transform: scale(.98); }
+    button.primary { background: var(--accent); border-color: var(--accent-hi); color: var(--accent-ink); box-shadow: inset 0 1px 0 rgba(255,255,255,.22); }
+    button.primary:hover:not(:disabled) { background: var(--accent-hi); }
+    button.danger { color: var(--bad); }
+    button.danger:hover:not(:disabled) { background: var(--bad-bg); }
+    button:disabled { opacity: .48; cursor: default; }
+    button:focus-visible, textarea:focus-visible { outline: none; box-shadow: 0 0 0 2.5px color-mix(in srgb, var(--accent) 55%, transparent); }
+    textarea {
+      width: 100%; min-height: 96px; padding: 10px 11px; border-radius: 10px; border: 1px solid var(--line);
+      background: var(--field); color: var(--text); font: 14.5px/1.45 inherit; font-family: inherit; resize: vertical;
+    }
+    .bar { height: 7px; margin: 11px 0; background: var(--surface-2); border-radius: 99px; overflow: hidden; }
+    .bar > div { height: 100%; width: 0; background: linear-gradient(90deg, var(--accent), var(--accent-hi)); border-radius: 99px; transition: width .2s ease; }
+    .out { margin: 9px 0 0; white-space: pre-wrap; word-break: break-word; font-size: 13.5px; }
+    .out:empty { display: none; }
+    .mono { font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--muted); }
+    .err { color: var(--bad); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="hdr">
+      <div class="brand">
+        <svg class="brand-mark" width="32" height="32" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="mbTile" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
+              <stop offset="0" stop-color="#272632" />
+              <stop offset="1" stop-color="#0d0d11" />
+            </linearGradient>
+            <linearGradient id="mbAmber" x1="32" y1="14" x2="32" y2="48" gradientUnits="userSpaceOnUse">
+              <stop offset="0" stop-color="#ffa947" />
+              <stop offset="1" stop-color="#e55a12" />
+            </linearGradient>
+          </defs>
+          <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#mbTile)" stroke="rgba(255,255,255,.15)" stroke-width="1.5" />
+          <path d="M16 38V16h6.5L32 27.5 41.5 16H48v22h-6.5V26.2l-7.8 8.8h-3.4l-7.8-8.8V38H16Z" fill="url(#mbAmber)" />
+          <rect x="16" y="42.5" width="32" height="4.2" rx="2.1" fill="url(#mbAmber)" />
+          <rect x="21" y="49" width="22" height="3.2" rx="1.6" fill="#e8e6f0" opacity=".88" />
+        </svg>
+        <div class="brand-txt">
+          <div class="brand-name">Moore Subtitles</div>
+          <div class="brand-sub">İnternetsiz çeviri (cihaz içi OPUS-MT)</div>
+        </div>
+      </div>
+    </div>
+  </header>
+  <main>
+    <section class="card" aria-labelledby="hModel">
+      <h2 id="hModel">
+        <svg class="ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/></svg>
+        Cihaz içi model
+      </h2>
+      <div id="status" role="status" aria-live="polite">Durum denetleniyor…</div>
+      <div class="bar" aria-hidden="true"><div id="bar"></div></div>
+      <div id="detail" class="hint"></div>
+      <div id="ram" class="hint"></div>
+      <div class="row">
+        <button id="btnDownload" type="button" class="primary">
+          <svg class="ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span class="btn-lbl">Modeli indir (yaklaşık 530 MB)</span>
+        </button>
+        <button id="btnDelete" type="button" class="danger" hidden>
+          <svg class="ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+          <span class="btn-lbl">Modeli sil</span>
+        </button>
+        <button id="btnFp32" type="button" hidden>
+          <svg class="ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          <span class="btn-lbl">Tam sürümü dene (yaklaşık 1,2 GB)</span>
+        </button>
+      </div>
+      <pre id="diag" class="out mono"></pre>
+    </section>
+
+    <section class="card" aria-labelledby="hTry">
+      <h2 id="hTry">
+        <svg class="ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+        Deneme
+      </h2>
+      <label class="lbl" for="testIn">İngilizce bir ya da birkaç satır yazın (her satır ayrı çevrilir)</label>
+      <textarea id="testIn" rows="4">Is that so?
+I'm counting on you guys.
+We have to leave before the sun goes down.</textarea>
+      <div class="row">
+        <button id="btnTest" type="button">
+          <svg class="ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          <span class="btn-lbl">Çevir</span>
+        </button>
+      </div>
+      <pre id="testOut" class="out" aria-live="polite"></pre>
+    </section>
+
+    <section class="card hint">
+      Model: OPUS-MT tc-big İngilizce→Türkçe (Helsinki Üniversitesi, CC BY 4.0). Bir kez indirilir, sonra internetsiz çalışır.
+      Kalitesi Google Çeviri'nin biraz altındadır ve tablette yavaş olabilir. İndirdikten sonra model bilinen cümlelerle sınanır;
+      sınavı geçmezse altyazıda hiç kullanılmaz. İndirme bitene kadar bu sayfayı açık tutun.<br /><br />
+      Model yalnızca gerektiğinde belleğe yüklenir: "Yedek" kullanımda yalnızca Google Çeviri'ye ulaşılamazsa çalışır.
+      Bölüm açılınca bütün altyazı bir kerede çevrilip saklanır, izlerken model çalışmaz. İş bitince 1 dakika içinde
+      (pil tasarrufu kapalıysa 3 dakika) bellekten tamamen çıkarılır. Diskte yaklaşık 530 MB yer kaplar, çeviri sırasında yaklaşık 1 GB RAM kullanır.
+    </section>
+  </main>
+  <script type="module" src="offline.js"></script>
+</body>
+</html>

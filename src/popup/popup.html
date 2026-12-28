@@ -1,0 +1,487 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="color-scheme" content="dark light" />
+  <title>Moore Subtitles</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <header class="top">
+    <div class="hdr">
+      <div class="brand">
+        <svg class="brand-mark" width="32" height="32" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="mbTile" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
+              <stop offset="0" stop-color="#272632" />
+              <stop offset="1" stop-color="#0d0d11" />
+            </linearGradient>
+            <linearGradient id="mbAmber" x1="32" y1="14" x2="32" y2="48" gradientUnits="userSpaceOnUse">
+              <stop offset="0" stop-color="#ffa947" />
+              <stop offset="1" stop-color="#e55a12" />
+            </linearGradient>
+          </defs>
+          <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#mbTile)" stroke="rgba(255,255,255,.15)" stroke-width="1.5" />
+          <path d="M16 38V16h6.5L32 27.5 41.5 16H48v22h-6.5V26.2l-7.8 8.8h-3.4l-7.8-8.8V38H16Z" fill="url(#mbAmber)" />
+          <rect x="16" y="42.5" width="32" height="4.2" rx="2.1" fill="url(#mbAmber)" />
+          <rect x="21" y="49" width="22" height="3.2" rx="1.6" fill="#e8e6f0" opacity=".88" />
+        </svg>
+        <div class="brand-txt">
+          <div class="brand-name">Moore Subtitles <span id="ver" class="ver"></span></div>
+          <div class="brand-sub">Crunchyroll Türkçe altyazı stüdyosu</div>
+        </div>
+      </div>
+      <div class="hdr-right">
+        <span id="statusBadge" class="badge" role="status" aria-live="polite">Hazır</span>
+        <button id="btnOptions" type="button" class="icon" aria-label="Ayar sayfasını aç" title="Ayarlar">
+          <svg class="ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+        </button>
+        <button id="btnFullPage" type="button" class="icon" aria-label="Tam sayfada aç" title="Tam sayfa">
+          <svg class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+        </button>
+      </div>
+    </div>
+    <button id="btnBackTab" type="button" class="primary block" hidden>
+      <svg class="ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
+      <span class="btn-lbl">Bölüme dön</span>
+    </button>
+    <nav class="tabs" role="tablist" aria-label="Menü bölümleri">
+      <button id="tabEpisode" class="tab" role="tab" type="button" aria-controls="panelEpisode" data-tab="episode">
+        <svg class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M7 15h4"/><path d="M15 15h2"/><path d="M7 11h2"/><path d="M13 11h4"/></svg>
+        <span>Bölüm</span><i class="dot" aria-hidden="true"></i>
+      </button>
+      <button id="tabEngine" class="tab" role="tab" type="button" aria-controls="panelEngine" data-tab="engine">
+        <svg class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2L14.8 9.2L22 12L14.8 14.8L12 22L9.2 14.8L2 12L9.2 9.2Z"/></svg>
+        <span>Motor</span><i class="dot" aria-hidden="true"></i>
+      </button>
+      <button id="tabGlossary" class="tab" role="tab" type="button" aria-controls="panelGlossary" data-tab="glossary">
+        <svg class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+        <span>Sözlük</span>
+      </button>
+      <button id="tabVocab" class="tab" role="tab" type="button" aria-controls="panelVocab" data-tab="vocab">
+        <svg class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2Z"/></svg>
+        <span>Defter</span>
+      </button>
+      <button id="tabBackup" class="tab" role="tab" type="button" aria-controls="panelBackup" data-tab="backup">
+        <svg class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8v13H3V8"/><path d="M1 3h22v5H1Z"/><path d="M10 12h4"/></svg>
+        <span>Yedek</span>
+      </button>
+    </nav>
+  </header>
+
+  <div id="pickBanner" class="banner" role="note" hidden>
+    Android'de dosya seçici kapanmasın diye menü tam sayfada açıldı. Aşağıdaki "Yedek yükle" düğmesine dokunun.
+  </div>
+
+  <main>
+    <!-- ============ BÖLÜM ============ -->
+    <section id="panelEpisode" class="panel" role="tabpanel" aria-labelledby="tabEpisode">
+      <button id="epEngineBar" type="button" class="ep-summary" aria-controls="panelEngine" aria-label="Motor durumunu ve anahtarları yönet">
+        <span class="ep-sum-dot" aria-hidden="true"></span>
+        <span class="ep-sum-main">
+          <span id="epSumTitle" class="ep-sum-title">Motor denetleniyor…</span>
+          <span id="epSumMeta" class="ep-sum-meta">Anahtar ve kota bilgisi yükleniyor</span>
+        </span>
+        <span id="epSumBadge" class="badge">…</span>
+        <svg class="ico ep-sum-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+      </button>
+      <div class="card hero">
+        <h2>
+          <svg class="ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+          Şu anki bölüm
+        </h2>
+        <dl id="epFacts" class="facts"><div><dt>Durum</dt><dd>Hazırlanıyor…</dd></div></dl>
+        <div id="uiProgress" class="progress idle" aria-hidden="true"><div></div></div>
+        <div class="row">
+          <button id="btnRetryMissing" type="button" class="primary" hidden>
+            <svg class="ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+            <span class="btn-lbl">Eksikleri tamamla</span>
+          </button>
+          <button id="btnPolish" type="button" hidden>
+            <svg class="ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9Z"/></svg>
+            <span class="btn-lbl">Gemini ile cilala</span>
+          </button>
+          <button id="btnReloadTab" type="button" class="primary" hidden>
+            <svg class="ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+            <span class="btn-lbl">Sekmeyi yenile</span>
+          </button>
+        </div>
+        <div id="tabMsg" class="msg" role="status" aria-live="polite"></div>
+      </div>
+
+      <div class="card">
+        <h2>
+          <svg class="ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z"/></svg>
+          Altyazı
+        </h2>
+        <div class="settings">
+          <div class="setting">
+            <div class="setting-txt"><b id="lblEnabled">Türkçe altyazı</b><small>Çeviriyi videonun üstünde göster</small></div>
+            <button id="swEnabled" type="button" class="sw" role="switch" aria-checked="false" aria-labelledby="lblEnabled" data-key="enabled"></button>
+          </div>
+          <div class="setting">
+            <div class="setting-txt"><b id="lblDual">Çift altyazı</b><small>Türkçenin altında orijinal satır; kelimeye dokununca anlamı</small></div>
+            <button id="swDual" type="button" class="sw" role="switch" aria-checked="false" aria-labelledby="lblDual" data-key="dual"></button>
+          </div>
+          <div class="setting">
+            <div class="setting-txt"><b id="lblSpk">Konuşana göre renk</b><small>Altyazı dosyası konuşanı yazıyorsa her karakter ayrı renkte</small></div>
+            <button id="swSpeakerColors" type="button" class="sw" role="switch" aria-checked="false" aria-labelledby="lblSpk" data-key="speakerColors"></button>
+          </div>
+          <div class="setting">
+            <div class="setting-txt"><b id="lblSongs">Şarkı sözlerini gizle</b><small>Açılış ve kapanış şarkıları gösterilmez, çevrilmez</small></div>
+            <button id="swHideSongs" type="button" class="sw" role="switch" aria-checked="false" aria-labelledby="lblSongs" data-key="hideSongs"></button>
+          </div>
+          <div class="setting">
+            <div class="setting-txt"><b id="lblHide">Orijinal altyazıyı gizle</b><small>Crunchyroll'un kendi altyazısını sakla</small></div>
+            <button id="swHideOriginal" type="button" class="sw" role="switch" aria-checked="false" aria-labelledby="lblHide" data-key="hideOriginal" data-reload="1"></button>
+          </div>
+          <div class="setting">
+            <div class="setting-txt"><b id="lblWait">İlk satırları bekle</b><small>Çeviri başlarken o satır hazır değilse videoyu en çok 8 sn duraklatır</small></div>
+            <button id="swWaitFirst" type="button" class="sw" role="switch" aria-checked="false" aria-labelledby="lblWait" data-key="waitFirst"></button>
+          </div>
+          <div class="setting">
+            <div class="setting-txt"><b id="lblPrefetch">Sıradaki bölümü önceden çevir</b><small>Yarısı geçilince sonrakini hazırlar; Gemini kotasından harcar</small></div>
+            <button id="swPrefetch" type="button" class="sw" role="switch" aria-checked="false" aria-labelledby="lblPrefetch" data-key="prefetchNext"></button>
+          </div>
+          <div class="setting">
+            <div class="setting-txt"><b id="lblClean">Yazısız yayına geç (deneysel)</b><small>Yazısı videoya gömülü bölümlerde temiz yayını açtırır</small></div>
+            <button id="swCleanStream" type="button" class="sw" role="switch" aria-checked="false" aria-labelledby="lblClean" data-key="cleanStream" data-reload="1"></button>
+          </div>
+        </div>
+        <div class="field">
+          <label class="lbl" for="selPrefLang">Kaynak dil</label>
+          <select id="selPrefLang">
+            <option value="auto">Otomatik (önce İngilizce)</option>
+            <option value="en">İngilizce (en)</option>
+            <option value="ja">Japonca (ja)</option>
+            <option value="es">İspanyolca (es)</option>
+            <option value="pt">Portekizce (pt)</option>
+            <option value="fr">Fransızca (fr)</option>
+            <option value="de">Almanca (de)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>
+          <svg class="ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          Senkron ve satır
+        </h2>
+        <div class="stepper">
+          <span class="lbl">Senkron</span>
+          <button id="btnDelayMinus" type="button" aria-label="Altyazıyı 0,5 saniye erkene al">−0.5</button>
+          <button id="btnDelayReset" type="button" class="val" aria-label="Senkronu sıfırla">0.0 sn</button>
+          <button id="btnDelayPlus" type="button" aria-label="Altyazıyı 0,5 saniye geciktir">+0.5</button>
+        </div>
+        <div class="row">
+          <button id="btnReCue" type="button" class="wide" style="flex:1">
+            <svg class="ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+            <span class="btn-lbl">Ekrandaki satırı yeniden çevir</span>
+          </button>
+        </div>
+        <div id="playerMsg" class="msg" role="status" aria-live="polite"></div>
+      </div>
+
+      <div class="card">
+        <h2>
+          <svg class="ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg>
+          Yazı ve konum
+        </h2>
+        <div class="stepper">
+          <span class="lbl">Yazı boyutu</span>
+          <button id="btnFontMinus" type="button" aria-label="Yazıyı küçült">A−</button>
+          <span id="valFont" class="val">%100</span>
+          <button id="btnFontPlus" type="button" aria-label="Yazıyı büyüt">A+</button>
+        </div>
+        <div class="stepper">
+          <span class="lbl">Alttan uzaklık</span>
+          <button id="btnPosDown" type="button" aria-label="Altyazıyı aşağı al">↓</button>
+          <span id="valPos" class="val">%7</span>
+          <button id="btnPosUp" type="button" aria-label="Altyazıyı yukarı al">↑</button>
+        </div>
+        <div class="grid">
+          <button id="btnAnchor" type="button"><span class="btn-lbl">Yer: Otomatik</span></button>
+          <button id="btnBg" type="button"><span class="btn-lbl">Arka plan %62</span></button>
+          <button id="btnColor" type="button"><span class="btn-lbl">Renk: Beyaz</span></button>
+          <button id="btnFont" type="button"><span class="btn-lbl">Yazı tipi: Sans</span></button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>
+          <svg class="ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="2"/><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
+          İşlemler ve dışa aktarım
+        </h2>
+        <div class="grid">
+          <button id="btnRetranslate" type="button">
+            <svg class="ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+            <span class="btn-lbl">Yeniden çevir</span>
+          </button>
+          <button id="btnCycleSource" type="button">
+            <svg class="ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+            <span class="btn-lbl">Kaynağı değiştir</span>
+          </button>
+        </div>
+        <div class="export-strip">
+          <button id="btnExportSrt" type="button" class="small">
+            <svg class="ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span class="btn-lbl">SRT</span>
+          </button>
+          <button id="btnExportDual" type="button" class="small">
+            <svg class="ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span class="btn-lbl">Çift SRT</span>
+          </button>
+          <button id="btnExportAss" type="button" class="small">
+            <svg class="ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span class="btn-lbl">ASS</span>
+          </button>
+        </div>
+        <div class="grid">
+          <button id="btnToggleLog" type="button" aria-expanded="false" aria-controls="logBox">
+            <svg class="ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+            <span class="btn-lbl">Günlük</span>
+          </button>
+          <button id="btnDiag" type="button">
+            <svg class="ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg>
+            <span class="btn-lbl">Tanı kopyala</span>
+          </button>
+          <button id="btnReport" type="button" class="wide">
+            <svg class="ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+            <span class="btn-lbl">Deneme raporunu paylaş (tüm satırlar)</span>
+          </button>
+        </div>
+        <div id="actMsg" class="msg" role="status" aria-live="polite"></div>
+        <pre id="logBox" class="log" hidden></pre>
+        <textarea id="diagBox" class="diag" readonly hidden aria-label="Tanı raporu"></textarea>
+      </div>
+
+      <div id="qaCard" class="card" hidden>
+        <h2>
+          <svg class="ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          Satır denetçisi
+        </h2>
+        <div id="qaSummary" class="hint"></div>
+        <button id="btnQaToggle" type="button" aria-expanded="false" aria-controls="qaWrap">
+          <svg class="ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <span class="btn-lbl">Denetçiyi aç</span>
+        </button>
+        <div id="qaWrap" hidden>
+          <div id="qaFilters" class="seg" role="group" aria-label="Filtre">
+            <button type="button" data-mode="issues" class="on">Sorunlular</button>
+            <button type="button" data-mode="missing">Eksikler</button>
+            <button type="button" data-mode="all">Tümü</button>
+          </div>
+          <input id="qaSearch" type="search" placeholder="Kaynakta ya da Türkçede ara…" autocomplete="off" aria-label="Satırlarda ara" />
+          <div id="qaList" class="list"></div>
+        </div>
+        <div id="qaMsg" class="msg" role="status" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <!-- ============ MOTOR ============ -->
+    <section id="panelEngine" class="panel" role="tabpanel" aria-labelledby="tabEngine" hidden>
+      <div class="card">
+        <h2>
+          <svg class="ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2L14.8 9.2L22 12L14.8 14.8L12 22L9.2 14.8L2 12L9.2 9.2Z"/></svg>
+          Gemini Motoru <span class="tag">en çok 12 anahtar</span>
+        </h2>
+        <div id="gemState" class="state">Durum denetleniyor…</div>
+        <div id="gemUsage" class="hint" role="status" hidden></div>
+        <label class="lbl" for="keyLabelInput">Anahtar etiketi (isteğe bağlı)</label>
+        <input id="keyLabelInput" type="text" maxlength="24" placeholder="Örn: Anahtar 1, Yedek" autocomplete="off" />
+        <label class="lbl" for="keyInput">API anahtarı (5+ anahtar alt alta veya virgülle eklenebilir)</label>
+        <div class="inline">
+          <textarea id="keyInput" rows="2" class="secret" placeholder="AQ.… veya AIza… (tek veya birden çok anahtar yapıştırın)" autocomplete="off" spellcheck="false" autocapitalize="off"></textarea>
+          <button id="btnShowKey" type="button" aria-pressed="false" title="Anahtarı göster/gizle">
+            <svg class="ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8Z"/><circle cx="12" cy="12" r="3"/></svg>
+            <span class="btn-lbl">Göster</span>
+          </button>
+        </div>
+        <div class="grid">
+          <button id="btnSaveKey" type="button" class="primary">
+            <svg class="ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            <span class="btn-lbl">Anahtar ekle</span>
+          </button>
+          <button id="btnTestKey" type="button">
+            <svg class="ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            <span class="btn-lbl">Bağlantıyı dene</span>
+          </button>
+        </div>
+        <div id="keyList" class="key-list" hidden></div>
+        <div class="field">
+          <label class="lbl" for="selModel">Model</label>
+          <div class="inline">
+            <select id="selModel" disabled><option value="">Önce anahtarı kaydedin</option></select>
+            <button id="btnCycleModel" type="button" aria-label="Sıradaki modele geç">
+              <svg class="ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/></svg>
+              <span class="btn-lbl">Sıradaki</span>
+            </button>
+          </div>
+        </div>
+        <div class="field">
+          <label class="lbl" for="selModelOrder">Model önceliği</label>
+          <select id="selModelOrder">
+            <option value="balanced">Dengeli (Flash → Gemma → Lite)</option>
+            <option value="speed">Hız odaklı (Flash → Lite → Gemma)</option>
+            <option value="quota">Yüksek kota (Gemma → Lite → Flash)</option>
+          </select>
+        </div>
+        <div class="settings">
+          <div class="setting">
+            <div class="setting-txt"><b id="lblThink">Dengeli mod</b><small>Kapalıyken daha hızlı ama biraz daha düz çevirir</small></div>
+            <button id="swThink" type="button" class="sw" role="switch" aria-checked="false" aria-labelledby="lblThink"></button>
+          </div>
+          <div class="setting">
+            <div class="setting-txt"><b id="lblAutoGl">Otomatik seri sözlüğü</b><small>İsimleri ve terimleri seri boyunca aynı çevirir</small></div>
+            <button id="swAutoGlossary" type="button" class="sw" role="switch" aria-checked="false" aria-labelledby="lblAutoGl"></button>
+          </div>
+          <div class="setting">
+            <div class="setting-txt"><b id="lblQuotaSaver">Kota koruma modu</b><small>Ek yazım/sözlük isteklerini ve bağlamı kısar</small></div>
+            <button id="swQuotaSaver" type="button" class="sw" role="switch" aria-checked="false" aria-labelledby="lblQuotaSaver"></button>
+          </div>
+          <div class="setting">
+            <div class="setting-txt"><b id="lblGemPause">Gemini’yi duraklat</b><small>Kota saklamak için geçici olarak Google Çeviri’ye geç</small></div>
+            <button id="swGemPause" type="button" class="sw" role="switch" aria-checked="false" aria-labelledby="lblGemPause"></button>
+          </div>
+        </div>
+        <div class="row">
+          <button id="btnClearKey" type="button" class="danger" hidden>
+            <svg class="ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+            <span class="btn-lbl">Tüm anahtarları sil</span>
+          </button>
+          <button id="btnOpenOptions" type="button" class="ghost">
+            <svg class="ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+            <span class="btn-lbl">Ayar sayfası</span>
+          </button>
+        </div>
+        <div id="gemMsg" class="msg" role="status" aria-live="polite"></div>
+      </div>
+
+      <div class="card">
+        <h2>
+          <svg class="ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/></svg>
+          İnternetsiz çeviri <span class="tag">deneysel</span>
+        </h2>
+        <div id="offInfo" class="state">Denetleniyor…</div>
+        <div class="grid">
+          <button id="btnOffMode" type="button"><span class="btn-lbl">İnternetsiz: Kapalı</span></button>
+          <button id="btnOffPage" type="button">
+            <svg class="ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span class="btn-lbl">Modeli indir / sına</span>
+          </button>
+        </div>
+        <div class="settings">
+          <div class="setting">
+            <div class="setting-txt"><b id="lblOffPower">Pil tasarrufu</b><small>Tek çekirdek kullanır, model iş bitince bellekten çıkar</small></div>
+            <button id="swOffPower" type="button" class="sw" role="switch" aria-checked="false" aria-labelledby="lblOffPower"></button>
+          </div>
+        </div>
+        <div id="offMsg" class="msg" role="status" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <!-- ============ SÖZLÜK ============ -->
+    <section id="panelGlossary" class="panel" role="tabpanel" aria-labelledby="tabGlossary" hidden>
+      <div class="card">
+        <h2>
+          <svg class="ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+          Terim ve isim sözlüğü
+        </h2>
+        <p class="hint">Her satıra bir kural yazın, örneğin <code>Soul Society = Ruh Topluluğu</code>. Gemini'de de Google Çeviri'de de uygulanır.</p>
+        <div id="seriesWrap" hidden>
+          <label id="seriesLbl" class="lbl" for="seriesGlossaryInput">Bu serinin sözlüğü</label>
+          <textarea id="seriesGlossaryInput" rows="5" placeholder="Bu seriye özel kurallar (karakter adları, hitaplar)…"></textarea>
+          <div class="setting">
+            <div class="setting-txt"><b id="lblHonor">Hitap ekleri (-san, -kun)</b><small>Bu seride isimlerin sonundaki Japonca ekleri koru</small></div>
+            <button id="swHonor" type="button" class="sw on" role="switch" aria-checked="true" aria-labelledby="lblHonor"></button>
+          </div>
+        </div>
+        <label class="lbl" for="glossaryInput">Genel sözlük (bütün seriler)</label>
+        <textarea id="glossaryInput" rows="5" placeholder="Soul Society = Ruh Topluluğu&#10;Luffy = erkek, sen"></textarea>
+        <div class="grid">
+          <button id="btnSaveGlossary" type="button" class="primary">
+            <svg class="ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+            <span class="btn-lbl">Sözlüğü kaydet</span>
+          </button>
+          <button id="btnAnalyzeGlossary" type="button">
+            <svg class="ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2L14.8 9.2L22 12L14.8 14.8L12 22L9.2 14.8L2 12L9.2 9.2Z"/></svg>
+            <span class="btn-lbl">Seri sözlüğü çıkar</span>
+          </button>
+        </div>
+        <div id="glossaryMsg" class="msg" role="status" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <!-- ============ DEFTER ============ -->
+    <section id="panelVocab" class="panel" role="tabpanel" aria-labelledby="tabVocab" hidden>
+      <div class="card">
+        <h2>
+          <svg class="ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2Z"/></svg>
+          Kelime defteri
+        </h2>
+        <div id="vocabInfo" class="state">Denetleniyor…</div>
+        <div class="grid">
+          <button id="btnExportVocab" type="button" class="primary">
+            <svg class="ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span class="btn-lbl">Anki için CSV</span>
+          </button>
+          <button id="btnToggleVocab" type="button" aria-expanded="false" aria-controls="vocabList">
+            <svg class="ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+            <span class="btn-lbl">Listeyi göster</span>
+          </button>
+        </div>
+        <div id="vocabList" class="list" hidden></div>
+        <div class="row">
+          <button id="btnClearVocab" type="button" class="danger">
+            <svg class="ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+            <span class="btn-lbl">Defteri temizle</span>
+          </button>
+        </div>
+        <div id="vocabMsg" class="msg" role="status" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <!-- ============ YEDEK ============ -->
+    <section id="panelBackup" class="panel" role="tabpanel" aria-labelledby="tabBackup" hidden>
+      <div class="card">
+        <h2>
+          <svg class="ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8v13H3V8"/><path d="M1 3h22v5H1Z"/><path d="M10 12h4"/></svg>
+          Önbellek ve yedek
+        </h2>
+        <div id="cacheInfo" class="state">Hesaplanıyor…</div>
+        <p class="hint">Çevrilen bölümler saklanır (en çok 150 bölüm), yeniden açınca hemen gelir.</p>
+        <div class="grid">
+          <button id="btnExportCache" type="button">
+            <svg class="ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span class="btn-lbl">Yedeği indir</span>
+          </button>
+          <button id="btnImportCache" type="button">
+            <svg class="ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            <span class="btn-lbl">Yedek yükle</span>
+          </button>
+        </div>
+        <div class="row">
+          <button id="btnClearCache" type="button" class="danger">
+            <svg class="ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+            <span class="btn-lbl">Önbelleği temizle</span>
+          </button>
+        </div>
+        <input id="backupInput" type="file" accept=".json,application/json" hidden />
+        <div id="cacheMsg" class="msg" role="status" aria-live="polite"></div>
+      </div>
+      <p class="foot">Gemini, Google Çeviri ve OPUS-MT ile çalışır.</p>
+    </section>
+  </main>
+
+  <script src="../core/settings.js"></script>
+  <script src="shared.js"></script>
+  <script src="popup-core.js"></script>
+  <script src="popup-look.js"></script>
+  <script src="popup-episode.js"></script>
+  <script src="popup-qa.js"></script>
+  <script src="popup-engine.js"></script>
+  <script src="popup-library.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

@@ -1,0 +1,212 @@
+// popup-engine.js: "Motor" sekmesi. Gemini anahtarı, bağlantı denemesi, model, kalite modu,
+// otomatik sözlük, kota bilgisi ve internetsiz (cihaz içi) model ayarı.
+// Anahtar yalnızca setKey/testGemini mesajıyla arka plana gider; sayfaya ve depoya yazılmaz.
+'use strict';
+
+(() => {
+  const UI = MooreUI;
+  const P = MoorePopup;
+  const $ = UI.byId;
+  const gemMsg = $('gemMsg');
+  const offMsg = $('offMsg');
+  let gem = {};
+  let dailyOut = '';
+  let usage = null;
+  let offBad = false;
+
+  // ---------- Gemini ----------
+  function renderGem(models) {
+    const s = UI.gemState(gem, dailyOut);
+    const box = $('gemState');
+    box.textContent = s.text;
+    box.className = 'state' + (s.tone ? ' ' + s.tone : '');
+    const ub = $('gemUsage');
+    const ut = gem.has && !gem.bad ? UI.usageText(usage) : '';
+    ub.textContent = ut;
+    ub.hidden = !ut;
+    $('btnClearKey').hidden = !gem.has;
+    UI.renderKeyList($('keyList'), gem, {
+      async onSelect(keyId) {
+        const r = await P.ask('selectKey', { keyId });
+        UI.setMsg(gemMsg, r && r.ok ? 'Etkin anahtar değiştirildi.' : ((r && r.error) || 'Seçilemedi.'), !(r && r.ok));
+        await P.refresh();
+      },
+      async onTest(keyId, _label, btn) {
+        await UI.busy(btn, '…', async () => {
+          UI.setMsg(gemMsg, '', false);
+          const t = UI.gemTestText(await UI.send({ cmd: 'testGemini', keyId }), false);
+          UI.setMsg(gemMsg, t.text, t.err);
+        });
+      },
+      async onRemove(keyId, label) {
+        if (!confirm((label || 'Bu anahtar') + ' silinsin mi?')) return;
+        const r = await P.ask('removeKey', { keyId });
+        UI.setMsg(gemMsg, r && r.ok ? 'Anahtar silindi.' : ((r && r.error) || 'Silinemedi.'), !(r && r.ok));
+        await P.refresh();
+      }
+    });
+    const sel = $('selModel');
+    if (models) {
+      sel.textContent = '';
+      if (!models.length) sel.appendChild(new Option('Önce anahtarı kaydedin', ''));
+      else if (!gem.model) {
+        const out = new Option('Kota doldu (model seç)', '', true, true);
+        out.disabled = true;
+        sel.appendChild(out);
+      }
+      models.forEach((m) => sel.appendChild(new Option(m, m, false, m === gem.model)));
+      sel.disabled = !models.length;
+      $('btnCycleModel').disabled = models.length < 2;
+    } else if (sel && document.activeElement !== sel && gem.model && Array.from(sel.options).some((o) => o.value === gem.model)) {
+      sel.value = gem.model;
+    }
+    $('selModelOrder').value = gem.modelOrder || 'balanced';
+    $('selModelOrder').disabled = !gem.has;
+    UI.setSwitch($('swThink'), gem.think !== false);
+    UI.setSwitch($('swAutoGlossary'), gem.autoGlossary !== false);
+    UI.setSwitch($('swQuotaSaver'), !!gem.quotaSaver);
+    UI.setSwitch($('swGemPause'), !!gem.paused);
+    $('swThink').disabled = !gem.has;
+    $('swAutoGlossary').disabled = !gem.has;
+    $('swQuotaSaver').disabled = !gem.has;
+    $('swGemPause').disabled = !gem.has;
+    markTab();
+  }
+
+  function markTab() { $('tabEngine').classList.toggle('alert', !!(gem.bad || gem.paused || offBad)); }
+
+  function clearKeyBox() {
+    const input = $('keyInput');
+    const lblInput = $('keyLabelInput');
+    input.value = '';
+    input.classList.add('secret');
+    if (lblInput) lblInput.value = '';
+    const sb = $('btnShowKey');
+    if (sb) {
+      UI.setBtnText(sb, 'Göster');
+      sb.setAttribute('aria-pressed', 'false');
+    }
+  }
+
+  if ($('btnShowKey')) {
+    $('btnShowKey').addEventListener('click', () => {
+      const input = $('keyInput');
+      const hidden = input.classList.contains('secret');
+      input.classList.toggle('secret', !hidden);
+      UI.setBtnText($('btnShowKey'), hidden ? 'Gizle' : 'Göster');
+      $('btnShowKey').setAttribute('aria-pressed', hidden ? 'true' : 'false');
+    });
+  }
+
+  $('btnSaveKey').addEventListener('click', () => {
+    const input = $('keyInput');
+    const lblInput = $('keyLabelInput');
+    const key = input.value.trim();
+    const label = lblInput ? lblInput.value.trim() : '';
+    if (!key) { UI.setMsg(gemMsg, 'Önce anahtarı kutuya yapıştırın.', true); return; }
+    return UI.busy($('btnSaveKey'), 'Doğrulanıyor…', async () => {
+      UI.setMsg(gemMsg, 'Anahtar doğrulanıyor…', false);
+      const r = await P.ask('addKey', { key, label });
+      if (r && r.ok) {
+        clearKeyBox();
+        const countTxt = r.added > 1 ? r.added + ' anahtar eklendi (toplam ' + r.keyCount + ')' : 'Kaydedildi (' + (r.keyCount || 1) + ' anahtar)';
+        const warnTxt = Array.isArray(r.partialErrors) && r.partialErrors.length ? ' · Uyarı: ' + r.partialErrors[0] : '';
+        UI.setMsg(gemMsg, countTxt + '. Model: ' + (r.model || '?') + warnTxt, false);
+      } else {
+        UI.setMsg(gemMsg, 'Kaydedilemedi: ' + ((r && r.error) || 'anahtar doğrulanamadı'), true);
+      }
+      await P.refresh();
+    });
+  });
+
+  // Kutuda anahtar varsa onu, yoksa etkin kayıtlı anahtarı dener; hiçbir şey kaydetmez
+  $('btnTestKey').addEventListener('click', () => UI.busy($('btnTestKey'), 'Deneniyor…', async () => {
+    const key = $('keyInput').value.trim();
+    UI.setMsg(gemMsg, '', false);
+    const t = UI.gemTestText(await UI.send({ cmd: 'testGemini', key }), !!key);
+    UI.setMsg(gemMsg, t.text, t.err);
+  }));
+
+  $('btnClearKey').addEventListener('click', async () => {
+    if (!confirm('Kayıtlı tüm Gemini anahtarları silinsin mi? Çeviri Google Çeviri ile sürer.')) return;
+    const r = await P.ask('setKey', { key: '' });
+    UI.setMsg(gemMsg, r && r.ok ? 'Tüm anahtarlar silindi.' : 'Silinemedi.', !(r && r.ok));
+    await P.refresh();
+  });
+
+  async function modelReply(r) {
+    if (r && r.ok) UI.setMsg(gemMsg, 'Model: ' + r.model, false);
+    else UI.setMsg(gemMsg, (r && r.error) || 'Model değiştirilemedi.', true);
+    await P.refresh();
+  }
+  $('selModel').addEventListener('change', async (e) => modelReply(await P.ask('setModel', { model: e.target.value })));
+  $('btnCycleModel').addEventListener('click', async () => modelReply(await P.ask('cycleModel')));
+  $('selModelOrder').addEventListener('change', async (e) => {
+    const r = await P.ask('setModelOrder', { order: e.target.value });
+    if (r && r.ok) UI.setMsg(gemMsg, 'Model önceliği güncellendi' + (r.model ? ' → ' + r.model : ''), false);
+    else UI.setMsg(gemMsg, (r && r.error) || 'Değiştirilemedi.', true);
+    await P.refresh();
+  });
+
+  $('swThink').addEventListener('click', async () => { UI.setSwitch($('swThink'), gem.think === false); await P.ask('toggleGemThink'); await P.refresh(); });
+  $('swAutoGlossary').addEventListener('click', async () => { UI.setSwitch($('swAutoGlossary'), gem.autoGlossary === false); await P.ask('toggleAutoGlossary'); await P.refresh(); });
+  $('swQuotaSaver').addEventListener('click', async () => { UI.setSwitch($('swQuotaSaver'), !gem.quotaSaver); await P.ask('toggleQuotaSaver'); await P.refresh(); });
+  $('swGemPause').addEventListener('click', async () => { UI.setSwitch($('swGemPause'), !gem.paused); await P.ask('toggleGemPause'); await P.refresh(); });
+
+  // ---------- internetsiz ----------
+  async function renderOff() {
+    const o = await UI.Off.load();
+    offBad = o.mode !== 'off' && !UI.Off.usable(o);
+    UI.setBtnText($('btnOffMode'), 'İnternetsiz: ' + UI.Off.modeName(o.mode));
+    $('btnOffMode').classList.toggle('on', o.mode !== 'off');
+    UI.setSwitch($('swOffPower'), o.lowPower !== false);
+    const box = $('offInfo');
+    box.textContent = UI.Off.modelLine(o) + '\n' + UI.Off.modeHelp(o.mode);
+    box.className = 'state' + (offBad ? ' warn' : UI.Off.usable(o) ? ' ok' : '');
+    markTab();
+  }
+
+  $('btnOffMode').addEventListener('click', async () => {
+    const cur = await UI.Off.load();
+    const o = await UI.Off.save({ mode: UI.nextOf(UI.Off.MODES.map((m) => m[0]), cur.mode) });
+    if (o.mode !== 'off' && !UI.Off.usable(o)) UI.setMsg(offMsg, 'Önce "Modeli indir / sına" ile modeli indirin; o zamana kadar Google Çeviri kullanılır.', true);
+    else if (o.mode === 'main') UI.setMsg(offMsg, 'Yeni bölümlerde geçerli. Açık bölüm için "Yeniden çevir"e basın.', false);
+    else UI.setMsg(offMsg, '', false);
+    await renderOff();
+  });
+
+  $('swOffPower').addEventListener('click', async () => {
+    const cur = await UI.Off.load();
+    const o = await UI.Off.save({ lowPower: cur.lowPower === false });
+    UI.setMsg(offMsg, o.lowPower
+      ? 'Pil tasarrufu açık: tek çekirdek, model iş bitince 1 dakikada bellekten çıkar.'
+      : 'Pil tasarrufu kapalı: destekleyen tarayıcıda birden çok çekirdek (daha hızlı, daha çok pil); model 3 dakika bellekte kalır.', false);
+    await renderOff();
+  });
+
+  $('btnOffPage').addEventListener('click', async () => {
+    try { await chrome.tabs.create({ url: chrome.runtime.getURL('src/offline/offline.html') }); } catch (e) {
+      UI.setMsg(offMsg, 'Model sayfası açılamadı.', true);
+    }
+  });
+
+  $('btnOpenOptions').addEventListener('click', () => P.openOptions());
+
+  let offLoaded = false;
+  P.register({
+    render(data) {
+      gem = data.gem || {};
+      if (typeof data.dailyOut === 'string') dailyOut = data.dailyOut;
+      if (data.usage && typeof data.usage === 'object') usage = data.usage;
+      renderGem(Array.isArray(data.models) ? data.models : []);
+      if (!offLoaded) { offLoaded = true; renderOff(); }
+    },
+    progress(data) {
+      if (data && data.gem) {
+        gem = data.gem;
+        dailyOut = typeof data.dailyOut === 'string' ? data.dailyOut : (data.gem.dailyOut || '');
+        renderGem(null);
+      }
+    }
+  });
+})();

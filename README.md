@@ -1,0 +1,108 @@
+<div align="center">
+  <img src="icons/icon128.png" alt="Moore Subtitles" width="88" height="88" />
+  <h1>Moore Subtitles</h1>
+  <p><strong>Crunchyroll İngilizce altyazılarını Gemini çoklu anahtar havuzu, Google Çeviri ve cihaz içi OPUS-MT modeliyle Türkçeye çeviren Chrome (MV3) eklentisi.</strong></p>
+  <p>
+    <a href="https://github.com/yusufyImz/moore-subtitles/actions/workflows/ci.yml"><img src="https://github.com/yusufyImz/moore-subtitles/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+    <img src="https://img.shields.io/badge/manifest-v3-f57c24" alt="Manifest V3" />
+    <img src="https://img.shields.io/badge/version-1.0.5-22c55e" alt="Version 1.0.5" />
+    <img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT License" />
+  </p>
+</div>
+
+---
+
+## Öne Çıkan Özellikler
+
+- **Çoklu Gemini Anahtar Havuzu (12 anahtara kadar)**: Hem yeni Google AI Studio **`AQ.…`** auth anahtarlarını hem klasik **`AIza…`** anahtarlarını destekler. Virgül veya satır sonuyla toplu yapıştırma, `GEMINI_API_KEY=` / etiket temizleme, popup ve ayarlarda **Göster/Gizle** düğmesi ve `429` gelene kadar aynı anahtarda kalıp (sticky-until-429) anında sıradaki sağlıklı anahtara/modele geçme.
+- **Sıfır Gecikmeli Yedekleme & Soğuma Kalıcılığı**: Günlük kota veya hız sınırında (429) beklemeden Google Çeviri'ye geçer; soğuma süreleri MV3 `chrome.storage.session` ve `chrome.alarms` ile servis çalışanı uykuya geçse de korunur.
+- **Model Önceliği & Kota Koruma**: `Dengeli (Flash → Gemma → Lite)`, `Hız odaklı`, `Yüksek kota` sıralamaları, `quotaSaver` (ek istekleri ve bağlamı kısma), Gemini duraklatma anahtarı ve `usageMetadata` token/istek takibi.
+- **Warm Obsidian Cinema Studio Arayüzü**: Supersampled `16`/`32`/`48`/`128` PNG simgeler, inline SVG ikonlar, `0ms` açılış boyaması (`Snap`), **Bölüm** sekmesinin üstünde tıklanabilir **Canlı Motor Özet Çubuğu** (masaüstü ve mobil uyumlu).
+- **Akıllı Altyazı Motoru**:
+  - `ASS` / `SRT` / `WebVTT` ayrıştırma, sahne ayracı, konuşana göre renk, şarkı sözü gizleme, dizi sözlüğü ve Japonca hitap eki kontrolü
+  - Türkçe yazım denetimi (`src/data/tr-words.txt`), bölüm cilalama, satır denetçisi (QA)
+  - Yerel **`.ass`** (stiller ve konum etiketleri korunarak), **`.srt`** ve **çift dil** dışa aktarma
+  - Çift altyazıda kelimeye dokunarak sözlük kartı açma, **Anki CSV** kelime defteri
+  - Cihaz içi (internetsiz) **`opus-mt-tc-big-en-tr`** desteği (WebAssembly / Transformers.js)
+  - **Önbellek yeniden kullanımı**: farklı Gemini modelleri ve Google yedeği arasında kısmi önbellek devralma (`150` bölüm sınırı, yedekten içe aktarmada `200`)
+
+## Kurulum (Chrome / Edge / Brave)
+
+1. [Releases](https://github.com/yusufyImz/moore-subtitles/releases) sayfasındaki **`Moore-Subtitles-v1_0_5-final.zip`** (tüm `vendor/` WASM ve Transformers.js dosyaları dahil) arşivini indirip bir klasöre çıkarın.
+2. Tarayıcıda `chrome://extensions` adresini açın.
+3. Sağ üstteki **Geliştirici modu** anahtarını açın.
+4. **Paketsiz öğe yükle** düğmesine tıklayıp `manifest.json` dosyasının bulunduğu klasörü seçin.
+
+*(Not: Büyük üçüncü taraf `vendor/` dosyaları — `transformers.min.js` ve ONNX Runtime WASM — git deposunu şişirmemek için yalnızca hazır dağıtım `.zip` paketinde yer alır.)*
+
+## Gemini Çoklu Anahtar Kurulumu
+
+1. Eklenti simgesine tıklayın ve **Bölüm** sekmesindeki özet çubuğuna (veya **Motor** sekmesine) geçin.
+2. [Google AI Studio](https://aistudio.google.com/apikey) üzerinden aldığınız 1 veya daha fazla (`AQ.…` ya da `AIza…`, en çok 12 adet) anahtarı virgülle veya alt alta yapıştırın.
+3. **Anahtar ekle** düğmesine tıklayın.
+
+> **Güvenlik:** Anahtarlar yalnızca yerel `chrome.storage.local` içinde saklanır, sadece `x-goog-api-key` HTTP başlığıyla Google'a gönderilir ve günlüklerde/raporlarda/arayüzde hiçbir zaman tam hâliyle gösterilmez (`redactGemKeys`).
+
+## Klavye Kısayolları
+
+| Kısayol | İşlev |
+| :--- | :--- |
+| `Alt + T` | Türkçe altyazıyı aç / kapat |
+| `Alt + D` | Çift altyazıyı (TR + orijinal) aç / kapat |
+| `Alt + R` | Ekrandaki satırı yeniden çevir |
+| `Alt + S` | Açılış/kapanış şarkı sözlerini gizle / göster |
+| `Alt + H` | Crunchyroll orijinal altyazısını gizle / göster |
+| `Alt + [` / `Alt + ]` | Senkronu `-0.5 sn` / `+0.5 sn` kaydır |
+| `Alt + 0` | Senkronu sıfırla |
+| `Esc` | Açık kelime kartını kapat |
+
+## Mimari
+
+```mermaid
+flowchart LR
+  Page["Crunchyroll Sayfası (MAIN: inject.js)"] --> Content["Content Scripts (overlay, player, sync, hide)"]
+  Content --> Router["Background SW (router.js)"]
+  Router --> Pipeline["Pipeline & Cache (pipeline.js, episode.js, store.js)"]
+  Pipeline --> Gemini["Gemini Havuzu (engine-gemini.js, gemini-account.js)"]
+  Pipeline --> Google["Google Çeviri (engine-google.js)"]
+  Pipeline --> Offline["OPUS-MT WASM (engine-offline.js / offscreen)"]
+  Popup["Popup & Options UI (src/popup, src/options)"] <--> Router
+```
+
+## Proje Yapısı
+
+```text
+├── manifest.json            # Chrome Extension Manifest V3
+├── package.json             # Test ve sözdizimi denetim betikleri
+├── icons/                   # 16, 32, 48, 128 px PNG simgeler
+├── vendor/                  # Transformers.js ve ONNX Runtime WASM
+├── src/
+│   ├── background/          # Servis çalışanı, motorlar, havuz, önbellek, router
+│   ├── content/             # Video katmanı, gizleme, kısayollar, kelime kartı
+│   ├── core/                # Saf metin/altyazı/yazım işleme (Chrome API bağımsız)
+│   ├── data/                # Türkçe yazım sözlüğü
+│   ├── offline/             # Cihaz içi OPUS-MT indirme ve sınav sayfası
+│   ├── options/             # Gelişmiş ayarlar sayfası
+│   ├── page/                # MAIN dünya ağ yakalama kancası (inject.js)
+│   └── popup/               # Warm Obsidian popup arayüzü
+└── tests/                   # Node.js built-in test runner (28 test)
+```
+
+## Geliştirme ve Testler
+
+Node.js 20+ (önerilen: 22):
+
+```bash
+npm run lint:syntax   # 53 JS dosyasının sözdizimini doğrular
+npm test              # 28 birim ve entegrasyon testini çalıştırır
+```
+
+Temiz dağıtım paketi oluşturmak için (`tests/` ve `package.json` hariç):
+
+```bash
+zip -r -X Moore-Subtitles-v1_0_5-final.zip manifest.json LICENSE icons src vendor -x "*.DS_Store" "*__MACOSX*"
+```
+
+## Lisans
+
+[MIT](LICENSE) © 2026 yusufyImz. `vendor/` altındaki üçüncü taraf lisanslar için `vendor/LICENSE-transformers.txt` ve `vendor/NOTICE.txt` dosyalarına bakın.

@@ -1,0 +1,26 @@
+# OS / Editor
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+
+# Node / Testing
+node_modules/
+coverage/
+npm-debug.log*
+
+# Build artifacts / archives
+*.zip
+*.crx
+*.pem
+
+# Secrets / local env
+.env
+.env.*
+*.local
+
+# Large third-party minified/WASM bundles (included in the release ZIP)
+vendor/*.js
+vendor/*.mjs
+vendor/*.wasm

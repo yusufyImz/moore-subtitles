@@ -1,0 +1,8 @@
+Bu klasördeki üçüncü taraf dosyalar:
+
+- transformers.min.js: Transformers.js 4.3.2 (Hugging Face), Apache License 2.0 (LICENSE-transformers.txt).
+- ort-wasm-simd-threaded.asyncify.mjs / .wasm: ONNX Runtime Web 1.31.0-dev.20260914-8d85527a0 (Microsoft), MIT License.
+
+İnternetsiz çeviri modeli eklentiyle gelmez; ilk kullanımda Hugging Face'ten indirilir:
+- onnx-community/opus-mt-tc-big-en-tr (Helsinki-NLP/opus-mt-tc-big-en-tr'nin ONNX sürümü),
+  OPUS-MT, Tiedemann & Thottingal (University of Helsinki), lisans: CC BY 4.0.

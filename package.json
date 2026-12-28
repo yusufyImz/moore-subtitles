@@ -1,0 +1,10 @@
+{
+  "name": "moore-subtitles",
+  "version": "1.0.5",
+  "private": true,
+  "description": "Moore Subtitles Crunchyroll Turkish translation extension and test suite",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "lint:syntax": "node tests/check-syntax.js"
+  }
+}

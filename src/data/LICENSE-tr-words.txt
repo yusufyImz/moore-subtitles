@@ -1,0 +1,12 @@
+tr-words.txt
+
+About 149,000 of the 150,000 most frequent Turkish words (letters only, in frequency order), taken from
+FrequencyWords by Hermit Dave: https://github.com/hermitdave/FrequencyWords
+(content/2018/tr/tr_full.txt), built from the OpenSubtitles 2018 corpus (http://opus.nlpl.eu/).
+Changes: word counts removed, entries containing non-letter characters removed, list cut to 150,000 words,
+then (Moore Subtitles 1.0.4) 958 entries removed that are common misspellings of a much more frequent word
+with one Turkish letter typed as its plain ASCII form (for example "degil" for "değil").
+
+This word list is licensed under the Creative Commons Attribution-ShareAlike 4.0 International
+License (CC BY-SA 4.0): https://creativecommons.org/licenses/by-sa/4.0/
+The rest of Moore Subtitles is under the MIT License (see LICENSE in the repository root).

@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="color-scheme" content="dark light" />
+  <title>Moore Subtitles · Ayarlar</title>
+  <link rel="stylesheet" href="../popup/popup.css" />
+  <link rel="stylesheet" href="options.css" />
+</head>
+<body class="full options">
+  <header class="top">
+    <div class="hdr">
+      <div class="brand">
+        <svg class="brand-mark" width="32" height="32" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="mbTile" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
+              <stop offset="0" stop-color="#272632" />
+              <stop offset="1" stop-color="#0d0d11" />
+            </linearGradient>
+            <linearGradient id="mbAmber" x1="32" y1="14" x2="32" y2="48" gradientUnits="userSpaceOnUse">
+              <stop offset="0" stop-color="#ffa947" />
+              <stop offset="1" stop-color="#e55a12" />
+            </linearGradient>
+          </defs>
+          <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#mbTile)" stroke="rgba(255,255,255,.15)" stroke-width="1.5" />
+          <path d="M16 38V16h6.5L32 27.5 41.5 16H48v22h-6.5V26.2l-7.8 8.8h-3.4l-7.8-8.8V38H16Z" fill="url(#mbAmber)" />
+          <rect x="16" y="42.5" width="32" height="4.2" rx="2.1" fill="url(#mbAmber)" />
+          <rect x="21" y="49" width="22" height="3.2" rx="1.6" fill="#e8e6f0" opacity=".88" />
+        </svg>
+        <div class="brand-txt">
+          <div class="brand-name">Moore Subtitles <span id="ver" class="ver"></span></div>
+          <div class="brand-sub">Gelişmiş ayarlar ve çoklu anahtar havuzu</div>
+        </div>
+      </div>
+      <div class="hdr-right"><span id="gemBadge" class="badge" role="status" aria-live="polite">Hazır</span></div>
+    </div>
+  </header>
+
+  <main>
+    <!-- ============ GEMINI ============ -->
+    <section class="card" aria-labelledby="hGemini">
+      <h2 id="hGemini">
+        <svg class="ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2L14.8 9.2L22 12L14.8 14.8L12 22L9.2 14.8L2 12L9.2 9.2Z"/></svg>
+        Gemini <span class="tag">en çok 12 anahtar</span>
+      </h2>
+      <p class="hint">Anahtar kayıtlıysa çeviri önce Gemini ile yapılır; yoğunluk veya kota durumunda sıradaki anahtara ya da Google Çeviri'ye geçer.
+        Anahtarları <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio</a>'dan ücretsiz alabilirsiniz.</p>
+      <div id="keyState" class="state">Anahtar durumu denetleniyor…</div>
+      <div id="gemUsage" class="hint" role="status" hidden></div>
+      <label class="lbl" for="keyLabelInput">Anahtar etiketi (isteğe bağlı)</label>
+      <input id="keyLabelInput" type="text" maxlength="24" placeholder="Örn: Anahtar 1, Yedek" autocomplete="off" />
+      <label class="lbl" for="keyInput">Yeni API anahtarı (5+ anahtar alt alta veya virgülle eklenebilir)</label>
+      <div class="inline">
+        <textarea id="keyInput" rows="2" class="secret" placeholder="AQ.… veya AIza… (tek veya birden çok anahtar yapıştırın)" autocomplete="off" spellcheck="false" autocapitalize="off"></textarea>
+        <button id="btnShowKey" type="button" aria-pressed="false">
+          <svg class="ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8Z"/><circle cx="12" cy="12" r="3"/></svg>
+          <span class="btn-lbl">Göster</span>
+        </button>
+      </div>
+      <div class="row">
+        <button id="btnSaveKey" type="button" class="primary">
+          <svg class="ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          <span class="btn-lbl">Anahtar ekle</span>
+        </button>
+        <button id="btnTestKey" type="button">
+          <svg class="ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          <span class="btn-lbl">Bağlantıyı dene</span>
+        </button>
+        <button id="btnClearKey" type="button" class="danger" hidden>
+          <svg class="ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+          <span class="btn-lbl">Tüm anahtarları sil</span>
+        </button>
+      </div>
+      <div id="keyMsg" class="msg" role="status" aria-live="polite"></div>
+      <div id="keyList" class="key-list" hidden></div>
+      <div class="field">
+        <label class="lbl" for="selModel">Model</label>
+        <select id="selModel" disabled><option value="">Önce anahtarı kaydedin</option></select>
+      </div>
+      <div class="field">
+        <label class="lbl" for="selModelOrder">Model önceliği</label>
+        <select id="selModelOrder">
+          <option value="balanced">Dengeli (Flash → Gemma → Lite)</option>
+          <option value="speed">Hız odaklı (Flash → Lite → Gemma)</option>
+          <option value="quota">Yüksek kota (Gemma → Lite → Flash)</option>
+        </select>
+      </div>
+      <div class="settings">
+        <div class="setting">
+          <div class="setting-txt"><b id="lblThink">Dengeli mod</b><small>Kapalıyken daha hızlı ama biraz daha düz çevirir</small></div>
+          <button id="swThink" type="button" class="sw" role="switch" aria-checked="false" aria-labelledby="lblThink"></button>
+        </div>
+        <div class="setting">
+          <div class="setting-txt"><b id="lblAutoGl">Otomatik seri sözlüğü</b><small>İsimleri ve terimleri seri boyunca aynı çevirir</small></div>
+          <button id="swAutoGlossary" type="button" class="sw" role="switch" aria-checked="false" aria-labelledby="lblAutoGl"></button>
+        </div>
+        <div class="setting">
+          <div class="setting-txt"><b id="lblQuotaSaver">Kota koruma modu</b><small>Ek yazım denetimi, otomatik sözlük ve uzun bağlamı kısar</small></div>
+          <button id="swQuotaSaver" type="button" class="sw" role="switch" aria-checked="false" aria-labelledby="lblQuotaSaver"></button>
+        </div>
+        <div class="setting">
+          <div class="setting-txt"><b id="lblGemPause">Gemini’yi duraklat</b><small>Kota saklamak için geçici olarak Google Çeviri’ye geç</small></div>
+          <button id="swGemPause" type="button" class="sw" role="switch" aria-checked="false" aria-labelledby="lblGemPause"></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ ÇEVİRİ ============ -->
+    <section class="card" aria-labelledby="hTranslate">
+      <h2 id="hTranslate">
+        <svg class="ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg>
+        Çeviri
+      </h2>
+      <div class="field">
+        <label class="lbl" for="selPrefLang">Kaynak dil</label>
+        <select id="selPrefLang">
+          <option value="auto">Otomatik (önce İngilizce)</option>
+          <option value="en">İngilizce (en)</option>
+          <option value="ja">Japonca (ja)</option>
+          <option value="es">İspanyolca (es)</option>
+          <option value="pt">Portekizce (pt)</option>
+          <option value="fr">Fransızca (fr)</option>
+          <option value="de">Almanca (de)</option>
+        </select>
+      </div>
+      <div class="settings" data-switches>
+        <div class="setting">
+          <div class="setting-txt"><b id="oEnabled">Türkçe altyazı</b><small>Çeviriyi videonun üstünde göster</small></div>
+          <button type="button" class="sw" role="switch" aria-checked="false" aria-labelledby="oEnabled" data-key="enabled"></button>
+        </div>
+        <div class="setting">
+          <div class="setting-txt"><b id="oHide">Orijinal altyazıyı gizle</b><small>Crunchyroll'un kendi altyazısını kapatır</small></div>
+          <button type="button" class="sw" role="switch" aria-checked="false" aria-labelledby="oHide" data-key="hideOriginal"></button>
+        </div>
+        <div class="setting">
+          <div class="setting-txt"><b id="oDual">Çift altyazı</b><small>Türkçenin altında orijinal satırı da göster</small></div>
+          <button type="button" class="sw" role="switch" aria-checked="false" aria-labelledby="oDual" data-key="dual"></button>
+        </div>
+        <div class="setting">
+          <div class="setting-txt"><b id="oSpk">Konuşana göre renk</b><small>Altyazı dosyası konuşanı yazıyorsa en çok konuşan seçili renkte, diğerleri ayrı renklerde</small></div>
+          <button type="button" class="sw" role="switch" aria-checked="false" aria-labelledby="oSpk" data-key="speakerColors"></button>
+        </div>
+        <div class="setting">
+          <div class="setting-txt"><b id="oSongs">Şarkı sözlerini gizle</b><small>Açılış ve kapanış şarkı sözleri gösterilmez ve Gemini'ye gönderilmez. Kapatınca eksik sözler çevrilir.</small></div>
+          <button type="button" class="sw" role="switch" aria-checked="false" aria-labelledby="oSongs" data-key="hideSongs"></button>
+        </div>
+        <div class="setting">
+          <div class="setting-txt"><b id="oWait">İlk satırları bekle</b><small>Çeviri başlarken o satır hazır değilse videoyu en çok 8 sn duraklatır</small></div>
+          <button type="button" class="sw" role="switch" aria-checked="false" aria-labelledby="oWait" data-key="waitFirst"></button>
+        </div>
+        <div class="setting">
+          <div class="setting-txt"><b id="oPrefetch">Sıradaki bölümü önceden çevir</b><small>Bölümün yarısı geçince sonrakini hazırlar. Crunchyroll'a ek istek atar; varsayılan olarak kapalı.</small></div>
+          <button type="button" class="sw" role="switch" aria-checked="false" aria-labelledby="oPrefetch" data-key="prefetchNext"></button>
+        </div>
+        <div class="setting">
+          <div class="setting-txt"><b id="oClean">Yazısız yayına geç (deneysel)</b><small>Yazısı videoya gömülü bölümlerde yazısız yayını açtırır. Sayfa yenilenince geçerli olur.</small></div>
+          <button type="button" class="sw" role="switch" aria-checked="false" aria-labelledby="oClean" data-key="cleanStream"></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ GÖRÜNÜM ============ -->
+    <section class="card" aria-labelledby="hLook">
+      <h2 id="hLook">
+        <svg class="ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg>
+        Görünüm ve çift satır stili
+      </h2>
+      <div class="range">
+        <label class="lbl" for="rngFont">Yazı boyutu <output id="outFont" for="rngFont"></output></label>
+        <input id="rngFont" type="range" min="0.5" max="2.5" step="0.1" data-key="fontScale" data-out="outFont" data-fmt="pct" />
+      </div>
+      <div class="range">
+        <label class="lbl" for="rngPos">Alttan uzaklık <output id="outPos" for="rngPos"></output></label>
+        <input id="rngPos" type="range" min="0" max="60" step="1" data-key="position" data-out="outPos" data-fmt="pos" />
+      </div>
+      <div class="range">
+        <label class="lbl" for="rngBg">Arka plan koyuluğu <output id="outBg" for="rngBg"></output></label>
+        <input id="rngBg" type="range" min="0" max="0.95" step="0.05" data-key="bgOpacity" data-out="outBg" data-fmt="pct" />
+      </div>
+      <div class="range">
+        <label class="lbl" for="rngDelay">Senkron <output id="outDelay" for="rngDelay"></output></label>
+        <input id="rngDelay" type="range" min="-15" max="15" step="0.5" data-key="delay" data-out="outDelay" data-fmt="delay" />
+      </div>
+      <div class="field">
+        <label class="lbl" for="selColor">Renk</label>
+        <select id="selColor" data-key="color"></select>
+      </div>
+      <div class="field">
+        <label class="lbl" for="selFont">Yazı tipi</label>
+        <select id="selFont" data-key="font"></select>
+      </div>
+      <div class="field">
+        <label class="lbl" for="selAnchor">Yer</label>
+        <select id="selAnchor" data-key="anchor"></select>
+      </div>
+      <div class="range">
+        <label class="lbl" for="rngDualScale">Çift altyazı boyutu <output id="outDualScale" for="rngDualScale"></output></label>
+        <input id="rngDualScale" type="range" min="0.6" max="1.0" step="0.02" data-key="dualScale" data-out="outDualScale" data-fmt="pct" />
+      </div>
+      <div class="range">
+        <label class="lbl" for="rngDualOpacity">Çift altyazı saydamlığı <output id="outDualOpacity" for="rngDualOpacity"></output></label>
+        <input id="rngDualOpacity" type="range" min="0.4" max="1.0" step="0.04" data-key="dualOpacity" data-out="outDualOpacity" data-fmt="pct" />
+      </div>
+      <div class="field">
+        <label class="lbl" for="selDualColor">Çift altyazı rengi</label>
+        <select id="selDualColor" data-key="dualColor"></select>
+      </div>
+      <div class="preview" aria-hidden="true">
+        <div>
+          <span id="preview">Neden?! Buraya nasıl geldin?</span>
+          <div id="previewDual" style="margin-top:5px;">Why?! How did you get in here?</div>
+        </div>
+      </div>
+      <div class="row">
+        <button id="btnResetLook" type="button">
+          <svg class="ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+          <span class="btn-lbl">Görünümü varsayılana döndür</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ============ SÖZLÜK ============ -->
+    <section class="card" aria-labelledby="hGlossary">
+      <h2 id="hGlossary">
+        <svg class="ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+        Genel sözlük
+      </h2>
+      <p class="hint">Her satıra bir kural yazın, örneğin <code>Soul Society = Ruh Topluluğu</code>. Seriye özel sözlük menünün "Sözlük" sekmesindedir.</p>
+      <label class="lbl" for="glossaryInput">Bütün seriler için kurallar</label>
+      <textarea id="glossaryInput" rows="6" placeholder="Soul Society = Ruh Topluluğu&#10;Luffy = erkek, sen"></textarea>
+      <div class="row">
+        <button id="btnSaveGlossary" type="button" class="primary">
+          <svg class="ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+          <span class="btn-lbl">Sözlüğü kaydet</span>
+        </button>
+      </div>
+      <div id="glossaryMsg" class="msg" role="status" aria-live="polite"></div>
+    </section>
+
+    <!-- ============ İNTERNETSİZ ============ -->
+    <section class="card" aria-labelledby="hOffline">
+      <h2 id="hOffline">
+        <svg class="ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/></svg>
+        İnternetsiz çeviri <span class="tag">deneysel</span>
+      </h2>
+      <div id="offInfo" class="state">Denetleniyor…</div>
+      <div class="field">
+        <label class="lbl" for="selOffMode">Kullanım</label>
+        <select id="selOffMode"></select>
+      </div>
+      <div class="settings">
+        <div class="setting">
+          <div class="setting-txt"><b id="lblOffPower">Pil tasarrufu</b><small>Tek çekirdek kullanır, model iş bitince bellekten çıkar</small></div>
+          <button id="swOffPower" type="button" class="sw" role="switch" aria-checked="false" aria-labelledby="lblOffPower"></button>
+        </div>
+      </div>
+      <div class="row">
+        <button id="btnOffPage" type="button">
+          <svg class="ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span class="btn-lbl">Modeli indir / sına</span>
+        </button>
+      </div>
+      <div id="offMsg" class="msg" role="status" aria-live="polite"></div>
+    </section>
+
+    <!-- ============ ÖNBELLEK ============ -->
+    <section class="card" aria-labelledby="hCache">
+      <h2 id="hCache">
+        <svg class="ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8v13H3V8"/><path d="M1 3h22v5H1Z"/><path d="M10 12h4"/></svg>
+        Önbellek ve defter
+      </h2>
+      <p id="cacheInfo" class="hint">Hesaplanıyor…</p>
+      <div class="row">
+        <button id="btnClearCache" type="button" class="danger">
+          <svg class="ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+          <span class="btn-lbl">Önbelleği temizle</span>
+        </button>
+      </div>
+      <div id="cacheMsg" class="msg" role="status" aria-live="polite"></div>
+    </section>
+  </main>
+
+  <script src="../core/settings.js"></script>
+  <script src="../popup/shared.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>

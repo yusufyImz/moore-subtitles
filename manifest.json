@@ -1,0 +1,105 @@
+{
+  "manifest_version": 3,
+  "name": "Moore Subtitles",
+  "version": "1.0.5",
+  "description": "Crunchyroll'un İngilizce altyazısını Google Çeviri, Gemini veya cihaz içi modelle Türkçeye çevirir.",
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_popup": "src/popup/popup.html",
+    "default_title": "Moore Subtitles",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png"
+    }
+  },
+  "options_ui": {
+    "page": "src/options/options.html",
+    "open_in_tab": true
+  },
+  "permissions": [
+    "storage",
+    "unlimitedStorage",
+    "offscreen",
+    "alarms"
+  ],
+  "host_permissions": [
+    "*://*.crunchyroll.com/*",
+    "*://*.vrv.co/*",
+    "https://*.crunchyrollsvc.com/*",
+    "https://translate.googleapis.com/*",
+    "https://generativelanguage.googleapis.com/*",
+    "https://huggingface.co/*",
+    "https://*.huggingface.co/*",
+    "https://*.hf.co/*"
+  ],
+  "background": {
+    "service_worker": "src/background/index.js"
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self';"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "*://*.crunchyroll.com/*"
+      ],
+      "js": [
+        "src/page/inject.js"
+      ],
+      "run_at": "document_start",
+      "all_frames": true,
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "*://*.crunchyroll.com/*"
+      ],
+      "js": [
+        "src/core/settings.js",
+        "src/content/env.js",
+        "src/content/sync.js",
+        "src/content/overlay.js",
+        "src/content/player.js",
+        "src/content/hide.js",
+        "src/content/native-track.js",
+        "src/content/diag.js",
+        "src/content/main.js",
+        "src/content/offline-host.js"
+      ],
+      "run_at": "document_start",
+      "all_frames": true
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "src/page/inject.js"
+      ],
+      "matches": [
+        "*://*.crunchyroll.com/*"
+      ]
+    },
+    {
+      "resources": [
+        "src/offline/offline.html",
+        "src/offline/offline.js",
+        "vendor/*"
+      ],
+      "matches": [
+        "*://*.crunchyroll.com/*"
+      ]
+    }
+  ],
+  "cross_origin_embedder_policy": {
+    "value": "require-corp"
+  },
+  "cross_origin_opener_policy": {
+    "value": "same-origin"
+  }
+}
