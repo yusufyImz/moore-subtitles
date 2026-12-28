@@ -126,6 +126,7 @@ function startEpisode(st, a) {
     styles: Array.isArray(parsed.styles) ? parsed.styles : [],
     speakers: parsed.speakers || [],
     italics: parsed.italics || [],
+    styleColors: parsed.styleColors || [],
     cues: parsed.cues,
     rawCount: parsed.rawCount,
     tr: new Array(parsed.uniq.length).fill(null),

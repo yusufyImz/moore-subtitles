@@ -1,0 +1,146 @@
+:root {
+  color-scheme: dark;
+  --color-bg: #090a0d;
+  --color-bg-raised: #101218;
+  --color-surface: #151820;
+  --color-surface-raised: #1c202a;
+  --color-surface-hover: #262b36;
+  --color-field: #0e1016;
+  --color-line: rgba(235, 240, 255, 0.09);
+  --color-line-strong: rgba(235, 240, 255, 0.16);
+  --color-text: #f3f4f7;
+  --color-muted: #a0a5b2;
+  --color-accent: #f28a3c;
+  --color-accent-strong: #ffa45f;
+  --color-accent-soft: rgba(242, 138, 60, 0.15);
+  --color-accent-ink: #1c0c02;
+  --color-success: #63d995;
+  --color-success-soft: rgba(54, 190, 117, 0.15);
+  --color-warning: #f5c45b;
+  --color-warning-soft: rgba(235, 173, 49, 0.15);
+  --color-danger: #ff8291;
+  --color-danger-soft: rgba(235, 79, 101, 0.16);
+
+  --bg: var(--color-bg);
+  --bg-top: var(--color-bg-raised);
+  --bg-glow: radial-gradient(120% 80% at 50% -18%, rgba(242, 138, 60, 0.11), transparent 65%);
+  --surface: var(--color-surface);
+  --surface-hi: var(--color-surface-raised);
+  --surface-2: #222631;
+  --surface-hover: var(--color-surface-hover);
+  --field: var(--color-field);
+  --line: var(--color-line);
+  --line-strong: var(--color-line-strong);
+  --highlight: inset 0 1px 0 rgba(255, 255, 255, 0.055);
+  --shadow-card: 0 3px 14px rgba(0, 0, 0, 0.24);
+  --text: var(--color-text);
+  --muted: var(--color-muted);
+  --accent: var(--color-accent);
+  --accent-hi: var(--color-accent-strong);
+  --accent-soft: var(--color-accent-soft);
+  --accent-ink: var(--color-accent-ink);
+  --ok: var(--color-success);
+  --ok-bg: var(--color-success-soft);
+  --warn: var(--color-warning);
+  --warn-bg: var(--color-warning-soft);
+  --bad: var(--color-danger);
+  --bad-bg: var(--color-danger-soft);
+
+  --font-sans: "Inter", "SF Pro Text", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-size-xs: 0.6875rem;
+  --font-size-sm: 0.75rem;
+  --font-size-md: 0.875rem;
+  --font-size-lg: 1rem;
+  --line-height: 1.45;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --radius-xs: 6px;
+  --radius-sm: 9px;
+  --radius-md: 13px;
+  --radius-lg: 18px;
+  --radius-pill: 999px;
+  --radius: var(--radius-md);
+  --tap: 42px;
+  --focus: 0 0 0 2.5px color-mix(in srgb, var(--accent) 62%, transparent);
+  --motion-fast: 140ms;
+  --motion-normal: 220ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    color-scheme: light;
+    --color-bg: #f3f1ed;
+    --color-bg-raised: #fbfaf8;
+    --color-surface: #ffffff;
+    --color-surface-raised: #faf8f4;
+    --color-surface-hover: #e9e5dd;
+    --color-field: #fbfaf8;
+    --color-line: rgba(23, 24, 31, 0.1);
+    --color-line-strong: rgba(23, 24, 31, 0.17);
+    --color-text: #181a20;
+    --color-muted: #626775;
+    --color-accent: #bb5518;
+    --color-accent-strong: #d66b28;
+    --color-accent-soft: rgba(187, 85, 24, 0.12);
+    --color-accent-ink: #ffffff;
+    --color-success: #167447;
+    --color-success-soft: rgba(22, 116, 71, 0.1);
+    --color-warning: #8a5a08;
+    --color-warning-soft: rgba(184, 122, 12, 0.12);
+    --color-danger: #ae304a;
+    --color-danger-soft: rgba(174, 48, 74, 0.1);
+    --surface-2: #efede8;
+    --highlight: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    --shadow-card: 0 2px 9px rgba(24, 26, 32, 0.06);
+  }
+}
+
+:root[data-contrast="high"],
+body[data-contrast="high"] {
+  --color-bg: #000000;
+  --color-bg-raised: #080808;
+  --color-surface: #101010;
+  --color-surface-raised: #181818;
+  --color-surface-hover: #292929;
+  --color-field: #050505;
+  --color-line: rgba(255, 255, 255, 0.48);
+  --color-line-strong: rgba(255, 255, 255, 0.78);
+  --color-text: #ffffff;
+  --color-muted: #e2e2e2;
+  --color-accent: #ffb000;
+  --color-accent-strong: #ffd05c;
+  --color-accent-soft: rgba(255, 176, 0, 0.22);
+  --color-accent-ink: #000000;
+  --color-success: #75ff9a;
+  --color-success-soft: rgba(50, 255, 109, 0.2);
+  --color-warning: #ffe66b;
+  --color-warning-soft: rgba(255, 230, 107, 0.2);
+  --color-danger: #ff8e9e;
+  --color-danger-soft: rgba(255, 70, 100, 0.22);
+  --surface-2: #242424;
+}
+
+@media (prefers-contrast: more) {
+  :root:not([data-contrast="normal"]) {
+    --color-line: rgba(255, 255, 255, 0.42);
+    --color-line-strong: rgba(255, 255, 255, 0.7);
+  }
+}
+
+@media (pointer: coarse) {
+  :root { --tap: 48px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-fast: 0ms;
+    --motion-normal: 0ms;
+  }
+}

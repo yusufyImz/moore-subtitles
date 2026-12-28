@@ -12,6 +12,7 @@
   const P = {
     isFull: params.get('full') === '1',
     pick: params.get('pick') || '',
+    view: params.get('view') || '',
     tabId: /^\d+$/.test(rawTab) ? Number(rawTab) : null,
     data: null,
     settings: crtrMergeSettings(null),

@@ -8,18 +8,36 @@
   const TAB_KEY = 'moore.ui.tab';
   const POLL_MS = 3000;
   const tabs = Array.from(document.querySelectorAll('[role="tab"][data-tab]'));
+  const panelFor = {
+    episode: 'panelEpisode', engine: 'panelEngine', look: 'panelLook',
+    glossary: 'panelGlossary', vocab: 'panelVocab', backup: 'panelBackup'
+  };
+  const mainTabFor = { glossary: 'engine', vocab: 'engine', backup: 'engine' };
 
   // ---------- sekmeler ----------
   function showTab(name, focus) {
-    const target = tabs.find((t) => t.dataset.tab === name) || tabs[0];
+    const knownPanel = Object.prototype.hasOwnProperty.call(panelFor, name);
+    const activeName = knownPanel ? name : 'episode';
+    const panelId = panelFor[activeName];
+    const selectedTab = Object.prototype.hasOwnProperty.call(mainTabFor, activeName) ? mainTabFor[activeName] : activeName;
+    const target = tabs.find((t) => t.dataset.tab === selectedTab) || tabs[0];
     tabs.forEach((t) => {
       const on = t === target;
       t.setAttribute('aria-selected', on ? 'true' : 'false');
       t.tabIndex = on ? 0 : -1;
-      $(t.getAttribute('aria-controls')).hidden = !on;
+      t.setAttribute('aria-controls', on ? panelId : panelFor[t.dataset.tab]);
     });
+    const panels = Array.from(document.querySelectorAll('.panel[role="tabpanel"]'));
+    if (panels.length) panels.forEach((panel) => { panel.hidden = panel.id !== panelId; });
+    else {
+      tabs.forEach((tab) => {
+        const id = panelFor[tab.dataset.tab];
+        if (id) $(id).hidden = id !== panelId;
+      });
+      $(panelId).hidden = false;
+    }
     if (focus) target.focus();
-    try { localStorage.setItem(TAB_KEY, target.dataset.tab); } catch (e) {}
+    try { localStorage.setItem(TAB_KEY, activeName); } catch (e) {}
     try { window.scrollTo(0, 0); } catch (e) {}
   }
   P.showTab = showTab;
@@ -33,9 +51,16 @@
       showTab(tabs[(i + delta + tabs.length) % tabs.length].dataset.tab, true);
     });
   });
+  document.querySelectorAll('[data-utility]').forEach((button) => {
+    button.addEventListener('click', () => showTab(button.dataset.utility));
+  });
+  document.querySelectorAll('.utility-back').forEach((button) => {
+    button.addEventListener('click', () => showTab('engine'));
+  });
 
   function startTab() {
     if (P.pick === 'backup') return 'backup';
+    if (Object.prototype.hasOwnProperty.call(panelFor, P.view)) return P.view;
     try { return localStorage.getItem(TAB_KEY) || 'episode'; } catch (e) { return 'episode'; }
   }
 
@@ -49,6 +74,8 @@
   // ---------- başlık ----------
   $('ver').textContent = UI.version();
   $('btnOptions').addEventListener('click', () => P.openOptions());
+  $('btnContrast') && UI.bindContrastToggle($('btnContrast'));
+  $('btnOpenOptionsLook') && $('btnOpenOptionsLook').addEventListener('click', () => P.openOptions());
   $('btnFullPage').addEventListener('click', () => P.openFull(''));
   $('btnBackTab').addEventListener('click', async () => {
     if (P.tabId == null) return;

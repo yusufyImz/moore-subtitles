@@ -22,6 +22,7 @@ describe('Subtitles ASS export, UI helpers, dual styling & keyboard shortcuts', 
       '[V4+ Styles]',
       'Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding',
       'Style: Signs,Arial,44,&H00FFFFFF,&H000000FF,&H00000000,&H00000000,-1,0,0,0,100,100,0,0,1,2,0,8,20,20,20,1',
+      'Style: Default,Arial,44,&H0000AAFF,&H000000FF,&H00000000,&H00000000,-1,0,0,0,100,100,0,0,1,2,0,2,10,10,10,1',
       '',
       '[Events]',
       'Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text',
@@ -31,6 +32,7 @@ describe('Subtitles ASS export, UI helpers, dual styling & keyboard shortcuts', 
 
     const parsed = sub.parseSubtitle(rawAss);
     assert.ok(parsed && parsed.cues.length === 2);
+    assert.deepEqual(JSON.parse(JSON.stringify(parsed.styleColors)), ['rgb(255,255,255)', 'rgb(255,170,0)']);
     const tr = parsed.uniq.map((u) => (u.includes('CHAPTER') ? 'BÖLÜM 1' : 'Selam!'));
 
     const singleAss = sub.exportAss(rawAss, parsed.cues, parsed.uniq, tr, { delay: 0.5, dual: false });
@@ -45,6 +47,24 @@ describe('Subtitles ASS export, UI helpers, dual styling & keyboard shortcuts', 
     // Also synthesizes valid ASS from plain SRT/VTT without original ASS header
     const synth = sub.exportAss('', [[1, 3, 0, 1]], ['Top line'], ['Üst satır'], { dual: false });
     assert.ok(synth.includes('[Script Info]') && synth.includes('{\\an8}Üst satır'));
+  });
+
+  it('defines Shadow DOM overlay isolation, floating controls, style presets, and .ass style colors', () => {
+    const fs = require('node:fs');
+    const path = require('node:path');
+    const ROOT = path.resolve(__dirname, '..');
+    const overlay = fs.readFileSync(path.join(ROOT, 'src/content/overlay.js'), 'utf8');
+    const settings = loadScripts(['src/core/settings.js']);
+    assert.ok(overlay.includes("attachShadow({ mode: 'closed' })"));
+    assert.ok(overlay.includes('const PAGE_CSS ='));
+    assert.ok(overlay.includes("id = 'crtr-page-style'"));
+    assert.ok(overlay.includes('(document.head || document.documentElement).appendChild(pageStyleEl)'));
+    assert.ok(overlay.includes("id = 'crtr-controls'"));
+    assert.ok(overlay.includes('backdrop-filter'));
+    assert.ok(overlay.includes('Sync.settings.wordPause === false'));
+    assert.deepEqual(JSON.parse(JSON.stringify(settings.CRTR_STYLE_PRESETS.contrast)), {
+      stylePreset: 'contrast', fontScale: 1.08, bgOpacity: 0.88, position: 6, outline: true, backdropBlur: 2
+    });
   });
 
   it('formats shared UI status badges for pause, cooling, multi-key pool, and token metadata', () => {
@@ -176,6 +196,48 @@ describe('Subtitles ASS export, UI helpers, dual styling & keyboard shortcuts', 
     const loaded = M.Snap.load();
     assert.equal(loaded.title, 'Episode 1');
     assert.equal('uniq' in loaded.state, false, 'Snap must omit heavy subtitle arrays for instant startup');
+  });
+
+  it('uses three popup workspaces, shared design tokens, and a persisted high-contrast switch', () => {
+    const fs = require('node:fs');
+    const path = require('node:path');
+    const ROOT = path.resolve(__dirname, '..');
+    const popup = fs.readFileSync(path.join(ROOT, 'src/popup/popup.html'), 'utf8');
+    const options = fs.readFileSync(path.join(ROOT, 'src/options/options.html'), 'utf8');
+    const tokens = fs.readFileSync(path.join(ROOT, 'src/ui/tokens.css'), 'utf8');
+    const components = fs.readFileSync(path.join(ROOT, 'src/ui/components.css'), 'utf8');
+
+    assert.equal((popup.match(/role="tab"[^>]*data-tab=/g) || []).length, 3);
+    for (const id of ['panelEpisode', 'panelEngine', 'panelLook', 'panelGlossary', 'panelVocab', 'panelBackup']) {
+      assert.ok(popup.includes('id="' + id + '"'), 'popup must retain ' + id);
+    }
+    assert.ok(popup.includes('data-utility="glossary"') && popup.includes('data-utility="vocab"') && popup.includes('data-utility="backup"'));
+    for (const id of ['sectionApi', 'sectionTranslate', 'sectionSeries', 'sectionCache', 'sectionVocab', 'sectionOffline', 'sectionBackup']) {
+      assert.ok(options.includes('id="' + id + '"'), 'options dashboard must expose ' + id);
+    }
+    assert.ok(tokens.includes('[data-contrast="high"]') && tokens.includes('--space-1: 4px'));
+    assert.ok(components.includes('.options-nav') && components.includes('.ui-toast'));
+
+    const attrs = {};
+    const listeners = {};
+    const button = {
+      setAttribute: (key, value) => { attrs[key] = value; },
+      addEventListener: (event, fn) => { listeners[event] = fn; }
+    };
+    const storage = {};
+    const ui = loadScripts(['src/core/settings.js', 'src/popup/shared.js'], {
+      document: { body: { setAttribute: (key, value) => { attrs['body:' + key] = value; } } },
+      localStorage: {
+        getItem: (key) => storage[key] || null,
+        setItem: (key, value) => { storage[key] = String(value); }
+      }
+    });
+    ui.MooreUI.bindContrastToggle(button);
+    assert.equal(attrs['aria-pressed'], 'false');
+    assert.equal(attrs['body:data-contrast'], 'normal');
+    listeners.click();
+    assert.equal(attrs['aria-pressed'], 'true');
+    assert.equal(storage['moore.ui.contrast'], 'high');
   });
 
   it('formats MooreUI.episodeSummary across all engine states without leaking raw keys', () => {
@@ -399,6 +461,8 @@ describe('Subtitles ASS export, UI helpers, dual styling & keyboard shortcuts', 
     assert.equal(getEl('epSumBadge').textContent, 'Soğuma 12s');
     assert.equal(epBar.className, 'ep-summary warn');
     assert.ok(getEl('epSumTitle').textContent.includes('Anahtar 1') && getEl('epSumTitle').textContent.includes('3/3 sağlıklı'));
+    assert.ok(getEl('epSumMeta').textContent.includes('20%'), 'live engine strip should expose translation progress');
+    assert.equal(getEl('btnQuickPause').textContent, 'Duraklat');
     assert.ok(getEl('gemState').textContent.includes('bugünkü kota doldu'), 'initial #gemState should show daily quota message');
 
     // 1-second cooling ticker decrements coolingSec and re-renders bar
@@ -423,6 +487,7 @@ describe('Subtitles ASS export, UI helpers, dual styling & keyboard shortcuts', 
     assert.equal(epBar.className, 'ep-summary ok');
     assert.equal(getEl('epSumBadge').textContent, 'Hazır');
     assert.ok(getEl('epSumTitle').textContent.includes('Anahtar 2') && getEl('epSumTitle').textContent.includes('2/3 sağlıklı'));
+    assert.ok(getEl('epSumMeta').textContent.includes('60%'));
     assert.equal(getEl('gemState').textContent.includes('bugünkü kota doldu'), false, '#gemState must clear daily quota message when poll() clears dailyOut');
 
     // Clicking #epEngineBar switches to #tabEngine with ARIA state and focus

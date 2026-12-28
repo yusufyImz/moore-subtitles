@@ -170,6 +170,26 @@
     }
   }
 
+  function assColorCss(value) {
+    const m = /^&H([0-9A-Fa-f]{6,8})$/.exec(String(value || '').trim());
+    if (!m) return '';
+    const hex = m[1].slice(-6);
+    const rr = parseInt(hex.slice(4, 6), 16);
+    const gg = parseInt(hex.slice(2, 4), 16);
+    const bb = parseInt(hex.slice(0, 2), 16);
+    return 'rgb(' + rr + ',' + gg + ',' + bb + ')';
+  }
+
+  function readAssStyle(line, styleFmt, styles) {
+    const vals = line.slice(line.indexOf(':') + 1).split(',');
+    const ni = styleFmt.indexOf('name');
+    const ci = styleFmt.indexOf('primarycolour');
+    if (ni < 0 || ci < 0) return;
+    const name = String(vals[ni] || '').trim();
+    const color = assColorCss(vals[ci]);
+    if (name && color) styles.set(name.toLowerCase(), color);
+  }
+
   function assEvent(field, doc) {
     const s = assTime(field('start'));
     const e = assTime(field('end'));
@@ -188,6 +208,7 @@
       s, e, text,
       style: styleName + '|' + field('name'),
       speaker: cleanSpeakerName(field('name')),
+      styleColor: doc.styles.get(String(styleName || '').trim().toLowerCase()) || '',
       italic: detectAssItalic(rawText, styleItal),
       pos: detectAssPos(rawText, styleName, doc.playResY),
       isSign: isNonDialogueStyle(styleName) || positionedSign,
@@ -197,7 +218,7 @@
 
   function parseAss(text) {
     const out = [];
-    const doc = { playResY: 0, italicStyles: new Set() };
+    const doc = { playResY: 0, italicStyles: new Set(), styles: new Map() };
     let section = '';
     let eventFmt = null;
     let styleFmt = null;
@@ -209,7 +230,10 @@
         if (pm) doc.playResY = parseInt(pm[1], 10) || doc.playResY;
       } else if (/^\[v4\+? styles\]$/.test(section)) {
         if (/^format\s*:/i.test(l)) styleFmt = formatFields(l);
-        else if (/^style\s*:/i.test(l) && styleFmt) readItalicStyle(l, styleFmt, doc.italicStyles);
+        else if (/^style\s*:/i.test(l) && styleFmt) {
+          readItalicStyle(l, styleFmt, doc.italicStyles);
+          readAssStyle(l, styleFmt, doc.styles);
+        }
       } else if (section === '[events]') {
         if (/^format\s*:/i.test(l)) { eventFmt = formatFields(l); continue; }
         if (!/^dialogue\s*:/i.test(l)) continue;
@@ -388,6 +412,7 @@
     return {
       s: c.s, e: c.e, lastE: c.e, text: flatText, lastText: c.text, parts: 1, pos,
       speaker: c.speaker || '',
+      styleColor: c.styleColor || '',
       italic: !!c.italic,
       kind: isSongStyle(c.style) || isLyricText(flatText) ? 'lyric' : (nonDialogue ? 'sign' : 'line')
     };
@@ -399,6 +424,7 @@
     g.lastE = Math.max(g.lastE, c.e);
     g.lastText = c.text;
     if (!g.speaker && c.speaker) g.speaker = c.speaker;
+    if (!g.styleColor && c.styleColor) g.styleColor = c.styleColor;
     g.parts++;
   }
 
@@ -465,7 +491,7 @@
 
   // Benzersiz cümle tablosu (uniq/kinds/speakers/italics) ve zaman çizelgesi (cues)
   function buildTables(groups) {
-    const t = { uniq: [], kinds: [], speakers: [], italics: [], cues: [] };
+    const t = { uniq: [], kinds: [], speakers: [], italics: [], styleColors: [], cues: [] };
     const index = new Map();
     const seenCue = new Set();
     for (const g of groups) {
@@ -474,6 +500,7 @@
       const kind = g.kind || 'line';
       const spk = g.speaker || '';
       const ital = !!g.italic;
+      const styleColor = g.styleColor || '';
       const key = kind + '|' + top + '|' + (ital ? '1' : '0') + '|' + spk.toLowerCase() + '|' + g.text;
       let u = index.get(key);
       if (u === undefined) {
@@ -482,6 +509,7 @@
         t.kinds.push(kind);
         t.speakers.push(spk);
         t.italics.push(ital);
+        t.styleColors.push(styleColor);
         index.set(key, u);
       }
       const s = roundMs(g.s), e = roundMs(g.e);
@@ -500,7 +528,7 @@
     raw.sort((a, b) => a.s - b.s || a.e - b.e);
     const t = buildTables(groupSentences(dropDuplicateCues(raw)));
     if (!t.cues.length) return null;
-    return { uniq: t.uniq, kinds: t.kinds, speakers: t.speakers, italics: t.italics, cues: t.cues, rawCount: raw.length, styles: styleCounts(raw) };
+    return { uniq: t.uniq, kinds: t.kinds, speakers: t.speakers, italics: t.italics, styleColors: t.styleColors, cues: t.cues, rawCount: raw.length, styles: styleCounts(raw) };
   }
 
   // Tanı raporu için: stil adı → satır sayısı ve nasıl sayıldığı (en çok 12 stil)

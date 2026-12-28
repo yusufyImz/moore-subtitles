@@ -104,6 +104,7 @@ const Sync = (() => {
       kinds: m.kinds || [],
       italics: m.italics || [],
       speakers: m.speakers || [],
+      styleColors: m.styleColors || [],
       subLang: m.subLang || '',
       cues: Array.isArray(m.cues) ? m.cues : [],
       tr: Array.isArray(m.tr) ? m.tr.slice() : new Array(uniq.length).fill(null),

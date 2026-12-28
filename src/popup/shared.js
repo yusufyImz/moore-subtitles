@@ -7,11 +7,11 @@
   // Görünüm ayarlarının sınırları ve döngüleri (menü ve ayar sayfası aynı değerleri kullanır)
   const LIMITS = {
     delay: [-15, 15], fontScale: [0.5, 2.5], position: [0, 60], bgOpacity: [0, 0.95],
-    dualScale: [0.6, 1.0], dualOpacity: [0.4, 1.0]
+    dualScale: [0.6, 1.0], dualOpacity: [0.4, 1.0], backdropBlur: [0, 12]
   };
   const ANCHORS = [['auto', 'Otomatik'], ['image', 'Görüntü üstü'], ['screen', 'Alt boşluk']];
   const BG_STEPS = [0, 0.35, 0.62, 0.85];
-  const LOOK_KEYS = ['fontScale', 'position', 'bgOpacity', 'delay', 'color', 'font', 'anchor', 'dualScale', 'dualOpacity', 'dualColor'];
+  const LOOK_KEYS = ['fontScale', 'position', 'bgOpacity', 'delay', 'color', 'font', 'anchor', 'dualScale', 'dualOpacity', 'dualColor', 'outline', 'backdropBlur', 'stylePreset', 'wordPause'];
 
   function byId(id) { return document.getElementById(id); }
 
@@ -19,6 +19,39 @@
     if (!el) return;
     el.textContent = text || '';
     el.classList.toggle('err', !!isErr);
+  }
+
+  function bindContrastToggle(button) {
+    if (!button || !document.body) return;
+    const key = 'moore.ui.contrast';
+    const render = (high) => {
+      if (document.documentElement && document.documentElement.setAttribute) {
+        document.documentElement.setAttribute('data-contrast', high ? 'high' : 'normal');
+      }
+      document.body.setAttribute('data-contrast', high ? 'high' : 'normal');
+      button.setAttribute('aria-pressed', high ? 'true' : 'false');
+      button.setAttribute('aria-label', high ? 'Yüksek kontrastı kapat' : 'Yüksek kontrastı aç');
+      button.title = high ? 'Yüksek kontrastı kapat' : 'Yüksek kontrast';
+    };
+    let high = false;
+    try { high = localStorage.getItem(key) === 'high'; } catch (e) {}
+    render(high);
+    button.addEventListener('click', () => {
+      high = !high;
+      render(high);
+      try { localStorage.setItem(key, high ? 'high' : 'normal'); } catch (e) {}
+    });
+  }
+
+  let toastTimer = 0;
+  function toast(text, isErr) {
+    const node = byId('optionsToast');
+    if (!node) return;
+    node.textContent = text || '';
+    node.classList.toggle('error', !!isErr);
+    node.classList.add('visible');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => node.classList.remove('visible'), 2200);
   }
 
   // role="switch" düğmesinin görünümü ve erişilebilirlik durumu birlikte
@@ -159,6 +192,7 @@
     delay: (v) => { const d = Number(v) || 0; return (d > 0 ? '+' : '') + d.toFixed(1) + ' sn'; },
     pct: (v) => '%' + Math.round((Number(v) || 0) * 100),
     pos: (v) => '%' + Math.round(Number(v) || 0),
+    px: (v) => Math.round(Number(v) || 0) + ' px',
     time: (sec) => {
       const s = Math.max(0, Math.floor(Number(sec) || 0));
       return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
@@ -189,7 +223,7 @@
     // Başka bir sayfanın yazdığını ezmemek için önce taze okur, sonra yamar
     async save(patch) {
       const next = Object.assign(await Settings.load(), patch || {});
-      try { await chrome.storage.local.set({ settings: next }); } catch (e) {}
+      await chrome.storage.local.set({ settings: next });
       return next;
     },
     onChange(cb) {
@@ -222,7 +256,7 @@
     // Model sayfasının yazdığı alanları (variant, remap…) koruyarak yamar
     async save(patch) {
       const next = Object.assign(await Off.raw(), patch || {});
-      try { await chrome.storage.local.set({ off: next }); } catch (e) {}
+      await chrome.storage.local.set({ off: next });
       return Object.assign({}, OFF_DEFAULT, next);
     },
     modeName: (m) => (OFF_MODES.find((x) => x[0] === m) || OFF_MODES[0])[1],
@@ -501,7 +535,8 @@
   }
 
   globalThis.MooreUI = {
-    LIMITS, ANCHORS, BG_STEPS, byId, setMsg, setSwitch, send, withTimeout, getBtnText, setBtnText, busy, svgIcon, Snap, clamp, nextOf, nextBg,
+    LIMITS, ANCHORS, BG_STEPS, byId, setMsg, setSwitch, send, withTimeout, getBtnText, setBtnText, busy, svgIcon,
+    bindContrastToggle, toast, Snap, clamp, nextOf, nextBg,
     fmt, anchorName, colorName, dualColorName, fontOf, Settings, Off, gemState, episodeSummary, renderKeyList, usageText, usageResetClock, gemTestText, download, version, copyText
   };
 })();

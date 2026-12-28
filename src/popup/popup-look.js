@@ -24,6 +24,20 @@
     UI.setBtnText($('btnBg'), 'Arka plan ' + UI.fmt.pct(s.bgOpacity));
     UI.setBtnText($('btnColor'), 'Renk: ' + UI.colorName(s.color));
     UI.setBtnText($('btnFont'), 'Yazı tipi: ' + UI.fontOf(s.font)[1]);
+    renderPreview(s);
+  }
+
+  function renderPreview(s) {
+    const text = $('lookPreviewText');
+    const dual = $('lookPreviewDual');
+    if (!text || !dual) return;
+    const font = UI.fontOf(s.font)[2];
+    text.style.color = s.color;
+    text.style.fontFamily = font;
+    text.style.fontSize = Math.round(19 * (Number(s.fontScale) || 1)) + 'px';
+    text.style.backgroundColor = 'rgba(0,0,0,' + UI.clamp('bgOpacity', s.bgOpacity) + ')';
+    dual.style.fontFamily = font;
+    dual.style.fontSize = Math.round(15 * (Number(s.fontScale) || 1)) + 'px';
   }
 
   // Ekrana hemen yansıt, depoya sırayla yaz (art arda dokunuşlar birbirini ezmesin)

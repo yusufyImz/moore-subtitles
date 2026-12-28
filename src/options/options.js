@@ -12,6 +12,7 @@
   let settings = crtrMergeSettings(null);
   let chain = Promise.resolve();
   let pending = 0;
+  UI.bindContrastToggle($('btnContrast'));
 
   // ---------- Gemini ----------
   function renderGemini(data) {
@@ -115,6 +116,7 @@
         const countTxt = r.added > 1 ? r.added + ' anahtar eklendi (toplam ' + r.keyCount + ')' : 'Kaydedildi (' + (r.keyCount || 1) + ' anahtar)';
         const warnTxt = Array.isArray(r.partialErrors) && r.partialErrors.length ? ' · Uyarı: ' + r.partialErrors[0] : '';
         UI.setMsg($('keyMsg'), countTxt + '. Model: ' + (r.model || '?') + '. Açık bölüm yeniden çevriliyor.' + warnTxt, false);
+        UI.toast('Anahtar havuzu güncellendi');
       } else {
         UI.setMsg($('keyMsg'), 'Kaydedilemedi: ' + ((r && r.error) || 'bilinmeyen hata'), true);
       }
@@ -150,7 +152,10 @@
   $('swAutoGlossary').addEventListener('click', async () => { await UI.send({ cmd: 'toggleAutoGlossary' }); await refresh(); });
   $('swQuotaSaver').addEventListener('click', async () => { await UI.send({ cmd: 'toggleQuotaSaver' }); await refresh(); });
   $('swGemPause').addEventListener('click', async () => { await UI.send({ cmd: 'toggleGemPause' }); await refresh(); });
-  $('selPrefLang').addEventListener('change', (e) => UI.send({ cmd: 'setPrefLang', lang: e.target.value }));
+  $('selPrefLang').addEventListener('change', async (e) => {
+    const r = await UI.send({ cmd: 'setPrefLang', lang: e.target.value });
+    UI.toast(r && r.ok ? 'Kaydedildi' : 'Dil tercihi kaydedilemedi', !(r && r.ok));
+  });
 
   // ---------- davranış ve görünüm ----------
   CRTR_COLORS.forEach(([v, name]) => $('selColor').appendChild(new Option(name, v)));
@@ -169,6 +174,8 @@
     p.style.fontFamily = UI.fontOf(s.font)[2];
     p.style.fontSize = basePx + 'px';
     p.style.background = 'rgba(0,0,0,' + s.bgOpacity + ')';
+    p.style.backdropFilter = 'blur(' + (Number(s.backdropBlur) || 0) + 'px)';
+    p.style.webkitTextStroke = s.outline ? '0.45px rgba(0,0,0,.85)' : '';
     const d = $('previewDual');
     if (d) {
       d.style.fontFamily = UI.fontOf(s.font)[2];
@@ -186,6 +193,9 @@
     });
     selects.forEach((sel) => { sel.value = String(s[sel.dataset.key]); });
     renderPreview(s);
+    document.querySelectorAll('[data-style-preset]').forEach((button) => {
+      button.classList.toggle('on', button.dataset.stylePreset === (s.stylePreset || 'cinema'));
+    });
   }
 
   // Ekrana hemen yansıt, depoya sırayla yaz
@@ -193,7 +203,13 @@
     settings = Object.assign({}, settings, patch);
     renderSettings(settings);
     pending++;
-    chain = chain.then(() => UI.Settings.save(patch)).catch(() => null).then(() => { pending--; });
+    chain = chain.then(() => UI.Settings.save(patch))
+      .then(() => UI.toast('Kaydedildi'))
+      .catch((e) => {
+        console.warn('[Moore] ayar kaydedilemedi', e);
+        UI.toast('Ayar kaydedilemedi. Depolama alanını denetleyin.', true);
+      })
+      .then(() => { pending--; });
     return chain;
   }
 
@@ -204,6 +220,12 @@
   });
   selects.forEach((sel) => sel.addEventListener('change', () => save({ [sel.dataset.key]: sel.value })));
   $('btnResetLook').addEventListener('click', () => save(UI.Settings.lookDefaults()));
+  document.querySelectorAll('[data-style-preset]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const preset = CRTR_STYLE_PRESETS[button.dataset.stylePreset];
+      if (preset) save(Object.assign({}, preset));
+    });
+  });
 
   UI.Settings.onChange((s) => { if (pending) return; settings = s; renderSettings(s); });
   try {
@@ -214,10 +236,23 @@
   } catch (e) {}
 
   // ---------- sözlük ----------
-  $('btnSaveGlossary').addEventListener('click', () => UI.busy($('btnSaveGlossary'), 'Kaydediliyor…', async () => {
+  async function saveGlossary() {
     const r = await UI.send({ cmd: 'setGlossary', glossary: $('glossaryInput').value });
     UI.setMsg($('glossaryMsg'), r && r.ok ? 'Sözlük kaydedildi ✓' : 'Kaydedilemedi.', !(r && r.ok));
-  }));
+    if (r && r.ok) UI.toast('Sözlük kaydedildi');
+    else UI.toast('Sözlük kaydedilemedi', true);
+  }
+  let glossaryTimer = 0;
+  $('glossaryInput').addEventListener('input', () => {
+    clearTimeout(glossaryTimer);
+    glossaryTimer = setTimeout(() => {
+      saveGlossary().catch((e) => {
+        console.warn('[Moore] sözlük kaydedilemedi', e);
+        UI.toast('Sözlük kaydedilemedi', true);
+      });
+    }, 500);
+  });
+  $('btnSaveGlossary').addEventListener('click', () => UI.busy($('btnSaveGlossary'), 'Kaydediliyor…', saveGlossary));
 
   // ---------- internetsiz ----------
   UI.Off.MODES.forEach(([v, name]) => $('selOffMode').appendChild(new Option(name, v)));
@@ -232,15 +267,27 @@
   }
 
   $('selOffMode').addEventListener('change', async (e) => {
-    const o = await UI.Off.save({ mode: e.target.value });
-    const warn = o.mode !== 'off' && !UI.Off.usable(o);
-    UI.setMsg($('offMsg'), warn ? 'Model indirilip sınanana kadar Google Çeviri kullanılır.' : '', warn);
-    await renderOff();
+    try {
+      const o = await UI.Off.save({ mode: e.target.value });
+      const warn = o.mode !== 'off' && !UI.Off.usable(o);
+      UI.setMsg($('offMsg'), warn ? 'Model indirilip sınanana kadar Google Çeviri kullanılır.' : '', warn);
+      UI.toast('Kaydedildi');
+      await renderOff();
+    } catch (e) {
+      UI.setMsg($('offMsg'), 'İnternetsiz çeviri ayarı kaydedilemedi.', true);
+      UI.toast('Ayar kaydedilemedi', true);
+    }
   });
   $('swOffPower').addEventListener('click', async () => {
-    const cur = await UI.Off.load();
-    await UI.Off.save({ lowPower: cur.lowPower === false });
-    await renderOff();
+    try {
+      const cur = await UI.Off.load();
+      await UI.Off.save({ lowPower: cur.lowPower === false });
+      UI.toast('Kaydedildi');
+      await renderOff();
+    } catch (e) {
+      UI.setMsg($('offMsg'), 'Pil tasarrufu ayarı kaydedilemedi.', true);
+      UI.toast('Ayar kaydedilemedi', true);
+    }
   });
   $('btnOffPage').addEventListener('click', async () => {
     try { await chrome.tabs.create({ url: chrome.runtime.getURL('src/offline/offline.html') }); } catch (e) {
@@ -254,6 +301,24 @@
     const r = await UI.send({ cmd: 'clearCache' });
     UI.setMsg($('cacheMsg'), r && r.ok ? 'Önbellek temizlendi (' + (r.cleared || 0) + ' bölüm silindi).' : 'Temizlenemedi.', !(r && r.ok));
     await refresh();
+  });
+
+  function openPopupTool(view) {
+    const url = chrome.runtime.getURL('src/popup/popup.html?full=1&view=' + encodeURIComponent(view));
+    chrome.tabs.create({ url }).catch((e) => {
+      console.warn('[Moore] araç açılamadı', e);
+      UI.toast('Araç sayfası açılamadı.', true);
+    });
+  }
+  $('btnOpenVocab').addEventListener('click', () => openPopupTool('vocab'));
+  $('btnOpenBackup').addEventListener('click', () => openPopupTool('backup'));
+  $('btnOpenGlossary').addEventListener('click', () => openPopupTool('glossary'));
+
+  document.querySelectorAll('.options-nav a').forEach((link) => {
+    link.addEventListener('click', () => {
+      document.querySelectorAll('.options-nav a').forEach((item) => item.removeAttribute('aria-current'));
+      link.setAttribute('aria-current', 'location');
+    });
   });
 
   // Tek tıkla bütün satır anahtarı çevirir

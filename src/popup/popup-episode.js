@@ -85,12 +85,13 @@
     const st = data && data.state;
     const gem = (data && data.gem) || (st && st.gem) || {};
     const s = UI.episodeSummary(gem, (data && data.dailyOut) || gem.dailyOut || '', st);
+    const pct = percent(st);
     bar.className = 'ep-summary' + (s.tone ? ' ' + s.tone : '');
-    bar.setAttribute('aria-label', s.ariaLabel);
+    bar.setAttribute('aria-label', s.ariaLabel + (pct >= 0 ? ', çeviri ' + pct + '%' : ''));
     const titleEl = $('epSumTitle');
     if (titleEl) titleEl.textContent = s.title;
     const metaEl = $('epSumMeta');
-    if (metaEl) metaEl.textContent = s.meta;
+    if (metaEl) metaEl.textContent = s.meta + (pct >= 0 ? ' · ' + pct + '%' : '');
     const b = $('epSumBadge');
     if (b) {
       b.textContent = s.badge;

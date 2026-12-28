@@ -69,6 +69,7 @@ function prefetchState(tabId, key, engine, best, tr) {
     kinds: p.kinds || [],
     speakers: p.speakers || [],
     italics: p.italics || [],
+    styleColors: p.styleColors || [],
     cues: p.cues,
     rawCount: p.rawCount,
     tr,

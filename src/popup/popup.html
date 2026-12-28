@@ -5,7 +5,9 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
   <meta name="color-scheme" content="dark light" />
   <title>Moore Subtitles</title>
+  <link rel="stylesheet" href="../ui/tokens.css" />
   <link rel="stylesheet" href="popup.css" />
+  <link rel="stylesheet" href="../ui/components.css" />
 </head>
 <body>
   <header class="top">
@@ -37,6 +39,9 @@
         <button id="btnOptions" type="button" class="icon" aria-label="Ayar sayfasını aç" title="Ayarlar">
           <svg class="ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
         </button>
+        <button id="btnContrast" type="button" class="icon ui-contrast-toggle" aria-pressed="false" aria-label="Yüksek kontrastı aç" title="Yüksek kontrast">
+          <svg class="ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18Z"/></svg>
+        </button>
         <button id="btnFullPage" type="button" class="icon" aria-label="Tam sayfada aç" title="Tam sayfa">
           <svg class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
         </button>
@@ -49,23 +54,15 @@
     <nav class="tabs" role="tablist" aria-label="Menü bölümleri">
       <button id="tabEpisode" class="tab" role="tab" type="button" aria-controls="panelEpisode" data-tab="episode">
         <svg class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M7 15h4"/><path d="M15 15h2"/><path d="M7 11h2"/><path d="M13 11h4"/></svg>
-        <span>Bölüm</span><i class="dot" aria-hidden="true"></i>
+        <span>İzle</span><i class="dot" aria-hidden="true"></i>
       </button>
       <button id="tabEngine" class="tab" role="tab" type="button" aria-controls="panelEngine" data-tab="engine">
         <svg class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2L14.8 9.2L22 12L14.8 14.8L12 22L9.2 14.8L2 12L9.2 9.2Z"/></svg>
-        <span>Motor</span><i class="dot" aria-hidden="true"></i>
+        <span>Motor &amp; Anahtarlar</span><i class="dot" aria-hidden="true"></i>
       </button>
-      <button id="tabGlossary" class="tab" role="tab" type="button" aria-controls="panelGlossary" data-tab="glossary">
-        <svg class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
-        <span>Sözlük</span>
-      </button>
-      <button id="tabVocab" class="tab" role="tab" type="button" aria-controls="panelVocab" data-tab="vocab">
-        <svg class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2Z"/></svg>
-        <span>Defter</span>
-      </button>
-      <button id="tabBackup" class="tab" role="tab" type="button" aria-controls="panelBackup" data-tab="backup">
-        <svg class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8v13H3V8"/><path d="M1 3h22v5H1Z"/><path d="M10 12h4"/></svg>
-        <span>Yedek</span>
+      <button id="tabLook" class="tab" role="tab" type="button" aria-controls="panelLook" data-tab="look">
+        <svg class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v18"/></svg>
+        <span>Görünüm</span>
       </button>
     </nav>
   </header>
@@ -77,6 +74,7 @@
   <main>
     <!-- ============ BÖLÜM ============ -->
     <section id="panelEpisode" class="panel" role="tabpanel" aria-labelledby="tabEpisode">
+      <div class="live-engine-strip">
       <button id="epEngineBar" type="button" class="ep-summary" aria-controls="panelEngine" aria-label="Motor durumunu ve anahtarları yönet">
         <span class="ep-sum-dot" aria-hidden="true"></span>
         <span class="ep-sum-main">
@@ -86,6 +84,8 @@
         <span id="epSumBadge" class="badge">…</span>
         <svg class="ico ep-sum-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
       </button>
+      <button id="btnQuickPause" type="button" class="quick-pause" aria-pressed="false" aria-label="Gemini'yi duraklat" title="Gemini'yi duraklat">Duraklat</button>
+      </div>
       <div class="card hero">
         <h2>
           <svg class="ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"/></svg>
@@ -185,31 +185,6 @@
 
       <div class="card">
         <h2>
-          <svg class="ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg>
-          Yazı ve konum
-        </h2>
-        <div class="stepper">
-          <span class="lbl">Yazı boyutu</span>
-          <button id="btnFontMinus" type="button" aria-label="Yazıyı küçült">A−</button>
-          <span id="valFont" class="val">%100</span>
-          <button id="btnFontPlus" type="button" aria-label="Yazıyı büyüt">A+</button>
-        </div>
-        <div class="stepper">
-          <span class="lbl">Alttan uzaklık</span>
-          <button id="btnPosDown" type="button" aria-label="Altyazıyı aşağı al">↓</button>
-          <span id="valPos" class="val">%7</span>
-          <button id="btnPosUp" type="button" aria-label="Altyazıyı yukarı al">↑</button>
-        </div>
-        <div class="grid">
-          <button id="btnAnchor" type="button"><span class="btn-lbl">Yer: Otomatik</span></button>
-          <button id="btnBg" type="button"><span class="btn-lbl">Arka plan %62</span></button>
-          <button id="btnColor" type="button"><span class="btn-lbl">Renk: Beyaz</span></button>
-          <button id="btnFont" type="button"><span class="btn-lbl">Yazı tipi: Sans</span></button>
-        </div>
-      </div>
-
-      <div class="card">
-        <h2>
           <svg class="ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="2"/><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
           İşlemler ve dışa aktarım
         </h2>
@@ -279,8 +254,49 @@
       </div>
     </section>
 
+    <section id="panelLook" class="panel" role="tabpanel" aria-labelledby="tabLook" hidden>
+      <div class="card hero">
+        <h2>Görünüm stüdyosu</h2>
+        <p class="hint">Değişiklikler oynatıcıya anında uygulanır.</p>
+        <div class="look-preview" aria-label="Canlı altyazı önizlemesi">
+          <div id="lookPreviewText">Neden?! Buraya nasıl geldin?</div>
+          <div id="lookPreviewDual">Why?! How did you get in here?</div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Yazı boyutu ve konumu</h2>
+        <div class="stepper">
+          <span class="lbl">Yazı boyutu</span>
+          <button id="btnFontMinus" type="button" aria-label="Yazıyı küçült">A−</button>
+          <span id="valFont" class="val">%100</span>
+          <button id="btnFontPlus" type="button" aria-label="Yazıyı büyüt">A+</button>
+        </div>
+        <div class="stepper">
+          <span class="lbl">Alttan uzaklık</span>
+          <button id="btnPosDown" type="button" aria-label="Altyazıyı aşağı al">↓</button>
+          <span id="valPos" class="val">%7</span>
+          <button id="btnPosUp" type="button" aria-label="Altyazıyı yukarı al">↑</button>
+        </div>
+        <div class="grid">
+          <button id="btnAnchor" type="button"><span class="btn-lbl">Yer: Otomatik</span></button>
+          <button id="btnBg" type="button"><span class="btn-lbl">Arka plan %62</span></button>
+          <button id="btnColor" type="button"><span class="btn-lbl">Renk: Beyaz</span></button>
+          <button id="btnFont" type="button"><span class="btn-lbl">Yazı tipi: Sans</span></button>
+        </div>
+      </div>
+      <button id="btnOpenOptionsLook" type="button" class="block">Gelişmiş görünüm ayarları</button>
+    </section>
+
     <!-- ============ MOTOR ============ -->
     <section id="panelEngine" class="panel" role="tabpanel" aria-labelledby="tabEngine" hidden>
+      <div class="card utility-shortcuts">
+        <h2>Ek araçlar</h2>
+        <div class="utility-links">
+          <button id="toolGlossary" type="button" data-utility="glossary" aria-controls="panelGlossary">Dizi sözlüğü</button>
+          <button id="toolVocab" type="button" data-utility="vocab" aria-controls="panelVocab">Kelime defteri</button>
+          <button id="toolBackup" type="button" data-utility="backup" aria-controls="panelBackup">Yedekleme</button>
+        </div>
+      </div>
       <div class="card">
         <h2>
           <svg class="ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2L14.8 9.2L22 12L14.8 14.8L12 22L9.2 14.8L2 12L9.2 9.2Z"/></svg>
@@ -382,7 +398,8 @@
     </section>
 
     <!-- ============ SÖZLÜK ============ -->
-    <section id="panelGlossary" class="panel" role="tabpanel" aria-labelledby="tabGlossary" hidden>
+    <section id="panelGlossary" class="panel utility-panel" role="tabpanel" aria-label="Dizi sözlüğü" hidden>
+      <button type="button" class="utility-back">‹ Motor &amp; Anahtarlar</button>
       <div class="card">
         <h2>
           <svg class="ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
@@ -414,7 +431,8 @@
     </section>
 
     <!-- ============ DEFTER ============ -->
-    <section id="panelVocab" class="panel" role="tabpanel" aria-labelledby="tabVocab" hidden>
+    <section id="panelVocab" class="panel utility-panel" role="tabpanel" aria-label="Kelime defteri" hidden>
+      <button type="button" class="utility-back">‹ Motor &amp; Anahtarlar</button>
       <div class="card">
         <h2>
           <svg class="ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2Z"/></svg>
@@ -443,7 +461,8 @@
     </section>
 
     <!-- ============ YEDEK ============ -->
-    <section id="panelBackup" class="panel" role="tabpanel" aria-labelledby="tabBackup" hidden>
+    <section id="panelBackup" class="panel utility-panel" role="tabpanel" aria-label="Yedekleme" hidden>
+      <button type="button" class="utility-back">‹ Motor &amp; Anahtarlar</button>
       <div class="card">
         <h2>
           <svg class="ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8v13H3V8"/><path d="M1 3h22v5H1Z"/><path d="M10 12h4"/></svg>

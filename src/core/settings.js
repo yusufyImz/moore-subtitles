@@ -21,7 +21,17 @@ var CRTR_DEFAULTS = Object.freeze({
   waitFirst: false,     // ilk satırlar hazır olana kadar bekle
   speakerColors: true,  // altyazı dosyası konuşanı yazıyorsa her konuşan ayrı renkte
   hideSongs: false,     // açılış/kapanış şarkı sözlerini gösterme ve çevirtme
-  cleanStream: false    // gömülü yazılı bölümlerde yazısız yayına geç (deneysel)
+  cleanStream: false,   // gömülü yazılı bölümlerde yazısız yayına geç (deneysel)
+  stylePreset: 'cinema',
+  outline: true,
+  backdropBlur: 0,
+  wordPause: true
+});
+
+var CRTR_STYLE_PRESETS = Object.freeze({
+  cinema: Object.freeze({ stylePreset: 'cinema', fontScale: 1, bgOpacity: 0.62, position: 7, outline: true, backdropBlur: 0 }),
+  minimal: Object.freeze({ stylePreset: 'minimal', fontScale: 0.88, bgOpacity: 0.28, position: 7, outline: true, backdropBlur: 0 }),
+  contrast: Object.freeze({ stylePreset: 'contrast', fontScale: 1.08, bgOpacity: 0.88, position: 6, outline: true, backdropBlur: 2 })
 });
 
 // [değer, ad] ve yazı tipleri için [değer, ad, CSS]
@@ -51,5 +61,5 @@ function crtrMergeSettings(saved) {
 }
 
 if (typeof module === 'object' && module.exports) {
-  module.exports = { CRTR_DEFAULTS, CRTR_COLORS, CRTR_DUAL_COLORS, CRTR_SPEAKER_COLORS, CRTR_FONTS, CRTR_PRODUCT, crtrCleanTitle, crtrMergeSettings };
+  module.exports = { CRTR_DEFAULTS, CRTR_STYLE_PRESETS, CRTR_COLORS, CRTR_DUAL_COLORS, CRTR_SPEAKER_COLORS, CRTR_FONTS, CRTR_PRODUCT, crtrCleanTitle, crtrMergeSettings };
 }

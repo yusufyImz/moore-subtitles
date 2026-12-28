@@ -4,6 +4,7 @@
 
 const Overlay = (() => {
   const CSS = `
+:host{all:initial;position:fixed;inset:0;z-index:2147483647;pointer-events:none;}
 #crtr-root{all:initial;position:fixed;left:0;top:0;width:0;height:0;z-index:2147483647;pointer-events:none;display:none;
 font-family:var(--crtr-font,system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",Arial,sans-serif);}
 #crtr-root *{box-sizing:border-box;}
@@ -14,6 +15,7 @@ text-align:center;pointer-events:none;}
 #crtr-root .crtr-cue{max-width:100%;text-wrap:balance;}
 #crtr-root .crtr-line{display:inline;color:var(--crtr-color,#fff);font-weight:600;line-height:1.42;white-space:pre-wrap;
 word-wrap:break-word;padding:.08em .44em;border-radius:.26em;background:rgba(12,12,16,var(--crtr-bg,.62));
+backdrop-filter:blur(var(--crtr-backdrop-blur,0px));-webkit-backdrop-filter:blur(var(--crtr-backdrop-blur,0px));
 -webkit-box-decoration-break:clone;box-decoration-break:clone;text-shadow:0 1px 3px rgba(0,0,0,.92),0 0 6px rgba(0,0,0,.72);}
 #crtr-root.crtr-outline .crtr-line{
 text-shadow:-1.5px -1.5px 0 #000,1.5px -1.5px 0 #000,-1.5px 1.5px 0 #000,1.5px 1.5px 0 #000,0 -1.5px 0 #000,0 1.5px 0 #000,-1.5px 0 0 #000,1.5px 0 0 #000,0 2px 5px rgba(0,0,0,.95);
@@ -25,6 +27,14 @@ text-shadow:-1.5px -1.5px 0 #000,1.5px -1.5px 0 #000,-1.5px 1.5px 0 #000,1.5px 1
 #crtr-root.crtr-dual-on .crtr-orig-sub{pointer-events:auto;cursor:pointer;}
 #crtr-root .crtr-w{border-radius:4px;padding:0 .06em;transition:background .12s ease;}
 #crtr-root .crtr-w:hover{background:rgba(245,124,36,.36);}
+#crtr-controls{position:absolute;left:50%;bottom:2.5%;transform:translateX(-50%) translateY(8px);display:flex;gap:5px;align-items:center;
+padding:5px;border:1px solid rgba(255,255,255,.12);border-radius:999px;background:rgba(10,11,15,.82);box-shadow:0 8px 24px rgba(0,0,0,.32);
+pointer-events:auto;opacity:0;visibility:hidden;transition:opacity .16s ease,transform .16s ease,visibility .16s ease;z-index:3;}
+#crtr-root.crtr-controls-visible #crtr-controls{opacity:1;visibility:visible;transform:translateX(-50%) translateY(0);}
+#crtr-controls button{min-width:34px;height:34px;border:0;border-radius:999px;background:rgba(255,255,255,.08);color:#fff;
+font:650 11px system-ui,sans-serif;cursor:pointer;}
+#crtr-controls button:hover{background:rgba(245,124,36,.38);}
+#crtr-controls button[aria-pressed="true"]{background:#f57c24;color:#170901;}
 #crtr-dict{position:absolute;left:50%;bottom:18%;transform:translateX(-50%);pointer-events:auto;display:none;min-width:200px;max-width:min(330px,86vw);
 background:rgba(16,16,22,.96);color:#f4f4f7;border:1px solid rgba(245,124,36,.52);border-radius:13px;padding:11px 14px;
 font:13px/1.4 system-ui,-apple-system,sans-serif;box-shadow:0 12px 32px rgba(0,0,0,.72),inset 0 1px 0 rgba(255,255,255,.07);text-align:left;z-index:2;}
@@ -36,6 +46,8 @@ font:13px/1.4 system-ui,-apple-system,sans-serif;box-shadow:0 12px 32px rgba(0,0
 font:650 11px system-ui,sans-serif;cursor:pointer;transition:background .12s ease;}
 #crtr-dict .crtr-ds:hover{background:#ff9442;}
 #crtr-dict .crtr-ds.saved{background:rgba(34,197,94,.16);color:#4ade80;border:1px solid rgba(74,222,128,.25);}
+`;
+  const PAGE_CSS = `
 html.crtr-hide-orig #velocity-canvas,
 html.crtr-hide-orig .libassjs-canvas,
 html.crtr-hide-orig .libassjs-canvas-parent,
@@ -52,7 +64,24 @@ video.crtr-hidecue::-webkit-media-text-track-container{opacity:0 !important;}
   const HAS_LETTER_RE = /\p{L}/u;
 
   let styleEl = null;
-  const parts = { root: null, bottom: null, top: null, dict: null };
+  let pageStyleEl = null;
+  const parts = { host: null, shadow: null, root: null, bottom: null, top: null, dict: null, controls: null };
+  let controlsTimer = 0;
+
+  function controlButton(text, label) {
+    const button = Env.el('button', '', text);
+    button.type = 'button';
+    button.setAttribute('aria-label', label);
+    return button;
+  }
+  function revealControls() {
+    if (!parts.root) return;
+    parts.root.classList.add('crtr-controls-visible');
+    clearTimeout(controlsTimer);
+    controlsTimer = setTimeout(() => {
+      if (parts.root) parts.root.classList.remove('crtr-controls-visible');
+    }, 2200);
+  }
   const wordContext = new WeakMap(); // sözcük öğesi → { en, tr }
 
   function ensureStyle() {
@@ -60,9 +89,19 @@ video.crtr-hidecue::-webkit-media-text-track-container{opacity:0 !important;}
     styleEl = Env.el('style');
     styleEl.id = 'crtr-style';
     styleEl.textContent = CSS;
-    (document.head || document.documentElement).appendChild(styleEl);
+    if (parts.shadow) parts.shadow.appendChild(styleEl);
+  }
+  function ensurePageStyle() {
+    if (pageStyleEl && pageStyleEl.isConnected) return;
+    pageStyleEl = Env.el('style');
+    pageStyleEl.id = 'crtr-page-style';
+    pageStyleEl.textContent = PAGE_CSS;
+    (document.head || document.documentElement).appendChild(pageStyleEl);
   }
   function build() {
+    parts.host = Env.el('div');
+    parts.host.id = 'crtr-host';
+    parts.shadow = parts.host.attachShadow({ mode: 'closed' });
     parts.root = Env.el('div');
     parts.root.id = 'crtr-root';
     parts.bottom = Env.el('div');
@@ -71,7 +110,26 @@ video.crtr-hidecue::-webkit-media-text-track-container{opacity:0 !important;}
     parts.top.id = 'crtr-top-box';
     parts.dict = Env.el('div');
     parts.dict.id = 'crtr-dict';
-    parts.root.append(parts.top, parts.bottom, parts.dict);
+    parts.controls = Env.el('div');
+    parts.controls.id = 'crtr-controls';
+    parts.controls.setAttribute('aria-label', 'Altyazı hızlı kontrolleri');
+    const tr = controlButton('TR', 'TR altyazısını aç veya kapat');
+    const dual = controlButton('Çift', 'Çift altyazıyı aç veya kapat');
+    const minus = controlButton('−0.5', 'Altyazıyı 0,5 saniye erkene al');
+    const plus = controlButton('+0.5', 'Altyazıyı 0,5 saniye geciktir');
+    const dict = controlButton('Sözlük', 'Çift altyazıda kelime sözlüğünü aç');
+    tr.addEventListener('click', () => Sync.saveSettings({ enabled: !Sync.settings.enabled }));
+    dual.addEventListener('click', () => Sync.saveSettings({ dual: !Sync.settings.dual }));
+    minus.addEventListener('click', () => Sync.saveSettings({ delay: Math.max(-15, Math.min(15, (Number(Sync.settings.delay) || 0) - 0.5)) }));
+    plus.addEventListener('click', () => Sync.saveSettings({ delay: Math.max(-15, Math.min(15, (Number(Sync.settings.delay) || 0) + 0.5)) }));
+    dict.addEventListener('click', () => Sync.saveSettings({ dual: true }));
+    parts.controls.append(tr, dual, minus, plus, dict);
+    parts.root.append(parts.top, parts.bottom, parts.dict, parts.controls);
+    ensureStyle();
+    parts.shadow.appendChild(parts.root);
+    parts.host.addEventListener('mousemove', revealControls, { passive: true });
+    parts.root.addEventListener('mousemove', revealControls, { passive: true });
+    parts.host.addEventListener('focusin', revealControls);
     const onWordClick = (e) => {
       if (!e.isTrusted) return; // sayfanın ürettiği sahte tıklama
       const ctx = e.target && wordContext.get(e.target);
@@ -86,24 +144,25 @@ video.crtr-hidecue::-webkit-media-text-track-container{opacity:0 !important;}
   }
   // Stil ve katman yoksa kurar; ilk kurulumda true döner
   function ensure() {
-    ensureStyle();
     if (parts.root) return false;
+    ensurePageStyle();
     build();
     applyStyle(Sync.settings);
     return true;
   }
   const ready = () => !!parts.root;
-  const owns = (node) => !!(parts.root && node && (node === parts.root || parts.root.contains(node)));
+  const owns = (node) => !!(parts.host && node && (node === parts.host || node === parts.root || parts.root.contains(node)));
 
   // Katman tam ekran öğesinin içine taşınabilir; yer değiştiyse true döner
   function mount(target) {
-    if (!parts.root || parts.root.parentNode === target) return false;
-    target.appendChild(parts.root);
+    if (!parts.host || parts.host.parentNode === target) return false;
+    target.appendChild(parts.host);
     return true;
   }
-  function hide() { if (parts.root) parts.root.style.display = 'none'; }
+  function hide() { if (parts.host) parts.host.style.display = 'none'; }
   // box: {x, y, w, h} ekran pikseli; fontPx: alt satır yazı boyu; position: alttan yüzde
   function place(box, fontPx, position) {
+    if (parts.host) parts.host.style.display = 'block';
     Object.assign(parts.root.style, {
       display: 'block', left: box.x + 'px', top: box.y + 'px', width: box.w + 'px', height: box.h + 'px'
     });
@@ -124,8 +183,15 @@ video.crtr-hidecue::-webkit-media-text-track-container{opacity:0 !important;}
     parts.root.style.setProperty('--crtr-dual-scale', dualScale + 'em');
     parts.root.style.setProperty('--crtr-dual-op', String(dualOp));
     parts.root.style.setProperty('--crtr-dual-color', dualColor);
-    parts.root.classList.toggle('crtr-outline', s.bgOpacity < 0.05); // arka plan yoksa kontur
+    const blur = Math.max(0, Math.min(12, Number(s.backdropBlur) || 0));
+    parts.root.style.setProperty('--crtr-backdrop-blur', blur + 'px');
+    parts.root.classList.toggle('crtr-outline', s.outline !== false || s.bgOpacity < 0.05);
     parts.root.classList.toggle('crtr-dual-on', !!s.dual);
+    if (parts.controls) {
+      const buttons = parts.controls.querySelectorAll('button');
+      if (buttons[0]) buttons[0].setAttribute('aria-pressed', s.enabled ? 'true' : 'false');
+      if (buttons[1]) buttons[1].setAttribute('aria-pressed', s.dual ? 'true' : 'false');
+    }
   }
 
   // ---------------- çizim ----------------
@@ -172,6 +238,8 @@ video.crtr-hidecue::-webkit-media-text-track-container{opacity:0 !important;}
   function speakerKey(name) { return String(name || '').trim().toLowerCase(); }
   function speakerColor(ep, u) {
     if (!Sync.settings.speakerColors || (ep.kinds && ep.kinds[u] && ep.kinds[u] !== 'line')) return '';
+    const styleColor = ep.styleColors && ep.styleColors[u];
+    if (styleColor) return styleColor;
     const map = speakerColorMap(ep);
     return (map && map.get(speakerKey(ep.speakers && ep.speakers[u]))) || '';
   }
@@ -245,6 +313,7 @@ const WordCard = (() => {
     pausedByCard = false;
   }
   function pauseForCard() {
+    if (Sync.settings.wordPause === false) return;
     const v = Player.video;
     if (!v || v.paused) return;
     try { v.pause(); pausedByCard = true; } catch (e) {}

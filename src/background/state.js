@@ -58,6 +58,7 @@ function serializeStatic(st) {
     styles: st.styles,
     speakers: st.speakers,
     italics: st.italics,
+    styleColors: st.styleColors,
     cues: st.cues,
     rawCount: st.rawCount,
     text: typeof st.text === 'string' && st.text.length <= STATIC_TEXT_MAX ? st.text : undefined
@@ -253,6 +254,7 @@ function snapshot(st) {
     kinds: st.kinds || [],
     speakers: st.speakers || [],
     italics: st.italics || [],
+    styleColors: st.styleColors || [],
     cues: st.cues,
     tr: st.tr,
     done: st.done,

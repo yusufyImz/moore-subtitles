@@ -66,6 +66,12 @@
     UI.setSwitch($('swAutoGlossary'), gem.autoGlossary !== false);
     UI.setSwitch($('swQuotaSaver'), !!gem.quotaSaver);
     UI.setSwitch($('swGemPause'), !!gem.paused);
+    const quickPause = $('btnQuickPause');
+    UI.setBtnText(quickPause, gem.paused ? 'Devam Et' : 'Duraklat');
+    quickPause.setAttribute('aria-pressed', gem.paused ? 'true' : 'false');
+    quickPause.setAttribute('aria-label', gem.paused ? 'Gemini çevirisini sürdür' : "Gemini'yi duraklat");
+    quickPause.title = gem.paused ? 'Gemini çevirisini sürdür' : "Gemini'yi duraklat";
+    quickPause.disabled = !gem.has;
     $('swThink').disabled = !gem.has;
     $('swAutoGlossary').disabled = !gem.has;
     $('swQuotaSaver').disabled = !gem.has;
@@ -152,6 +158,11 @@
   $('swAutoGlossary').addEventListener('click', async () => { UI.setSwitch($('swAutoGlossary'), gem.autoGlossary === false); await P.ask('toggleAutoGlossary'); await P.refresh(); });
   $('swQuotaSaver').addEventListener('click', async () => { UI.setSwitch($('swQuotaSaver'), !gem.quotaSaver); await P.ask('toggleQuotaSaver'); await P.refresh(); });
   $('swGemPause').addEventListener('click', async () => { UI.setSwitch($('swGemPause'), !gem.paused); await P.ask('toggleGemPause'); await P.refresh(); });
+  $('btnQuickPause').addEventListener('click', () => UI.busy($('btnQuickPause'), '…', async () => {
+    const r = await P.ask('toggleGemPause');
+    if (!(r && r.ok)) UI.setMsg(gemMsg, (r && r.error) || 'Motor durumu değiştirilemedi.', true);
+    await P.refresh();
+  }));
 
   // ---------- internetsiz ----------
   async function renderOff() {
@@ -167,21 +178,29 @@
   }
 
   $('btnOffMode').addEventListener('click', async () => {
-    const cur = await UI.Off.load();
-    const o = await UI.Off.save({ mode: UI.nextOf(UI.Off.MODES.map((m) => m[0]), cur.mode) });
-    if (o.mode !== 'off' && !UI.Off.usable(o)) UI.setMsg(offMsg, 'Önce "Modeli indir / sına" ile modeli indirin; o zamana kadar Google Çeviri kullanılır.', true);
-    else if (o.mode === 'main') UI.setMsg(offMsg, 'Yeni bölümlerde geçerli. Açık bölüm için "Yeniden çevir"e basın.', false);
-    else UI.setMsg(offMsg, '', false);
-    await renderOff();
+    try {
+      const cur = await UI.Off.load();
+      const o = await UI.Off.save({ mode: UI.nextOf(UI.Off.MODES.map((m) => m[0]), cur.mode) });
+      if (o.mode !== 'off' && !UI.Off.usable(o)) UI.setMsg(offMsg, 'Önce "Modeli indir / sına" ile modeli indirin; o zamana kadar Google Çeviri kullanılır.', true);
+      else if (o.mode === 'main') UI.setMsg(offMsg, 'Yeni bölümlerde geçerli. Açık bölüm için "Yeniden çevir"e basın.', false);
+      else UI.setMsg(offMsg, '', false);
+      await renderOff();
+    } catch (e) {
+      UI.setMsg(offMsg, 'İnternetsiz çeviri ayarı kaydedilemedi.', true);
+    }
   });
 
   $('swOffPower').addEventListener('click', async () => {
-    const cur = await UI.Off.load();
-    const o = await UI.Off.save({ lowPower: cur.lowPower === false });
-    UI.setMsg(offMsg, o.lowPower
-      ? 'Pil tasarrufu açık: tek çekirdek, model iş bitince 1 dakikada bellekten çıkar.'
-      : 'Pil tasarrufu kapalı: destekleyen tarayıcıda birden çok çekirdek (daha hızlı, daha çok pil); model 3 dakika bellekte kalır.', false);
-    await renderOff();
+    try {
+      const cur = await UI.Off.load();
+      const o = await UI.Off.save({ lowPower: cur.lowPower === false });
+      UI.setMsg(offMsg, o.lowPower
+        ? 'Pil tasarrufu açık: tek çekirdek, model iş bitince 1 dakikada bellekten çıkar.'
+        : 'Pil tasarrufu kapalı: destekleyen tarayıcıda birden çok çekirdek (daha hızlı, daha çok pil); model 3 dakika bellekte kalır.', false);
+      await renderOff();
+    } catch (e) {
+      UI.setMsg(offMsg, 'Pil tasarrufu ayarı kaydedilemedi.', true);
+    }
   });
 
   $('btnOffPage').addEventListener('click', async () => {
