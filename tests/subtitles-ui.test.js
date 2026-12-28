@@ -214,6 +214,11 @@ describe('Subtitles ASS export, UI helpers, dual styling & keyboard shortcuts', 
       assert.ok(popup.includes('id="' + id + '"'), 'popup must retain ' + id);
     }
     assert.ok(popup.includes('data-utility="glossary"') && popup.includes('data-utility="vocab"') && popup.includes('data-utility="backup"'));
+    for (const id of ['gemUsageChart', 'gemKeyHealth', 'vocabSearch', 'vocabSeriesFilter', 'vocabExportFormat', 'backupIncludeCache', 'btnClearProfile']) {
+      assert.ok(popup.includes('id="' + id + '"'), 'popup must expose Phase 4 control ' + id);
+    }
+    const qa = fs.readFileSync(path.join(ROOT, 'src/popup/popup-qa.js'), 'utf8');
+    assert.ok(qa.includes("P.ask('editCue'") && qa.includes('aria-label'));
     for (const id of ['sectionApi', 'sectionTranslate', 'sectionSeries', 'sectionCache', 'sectionVocab', 'sectionOffline', 'sectionBackup']) {
       assert.ok(options.includes('id="' + id + '"'), 'options dashboard must expose ' + id);
     }

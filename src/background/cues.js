@@ -7,13 +7,15 @@ const PRIO_LOOKAHEAD = 7;
 const POLISH_MAX_LINES = 35;
 const POLISH_MAX_CHARS = 3600;
 const POLISH_WORKERS = 2;
+const MANUAL_CUE_MAX = 500;
 
 function cueState(tabId) {
   return tabId != null ? tabs.get(tabId) || null : null;
 }
 
 function validCue(st, uIdx) {
-  return !!st && Array.isArray(st.uniq) && Number.isInteger(uIdx) && uIdx >= 0 && uIdx < st.uniq.length;
+  return !!st && Array.isArray(st.uniq) && Array.isArray(st.tr) &&
+    Number.isInteger(uIdx) && uIdx >= 0 && uIdx < st.uniq.length && uIdx < st.tr.length;
 }
 
 // Menü satırı hangi bölümde seçtiyse (gen) o bölüme uygulanır; gen yoksa denetlenmez
@@ -85,6 +87,36 @@ async function retranslateCue(tabId, uIdx, wantGen) {
   commitCues(tabId, st, gen, [[uIdx, newTr]], { now: true, cache: true });
   log(tabId, 'Satır #' + (uIdx + 1) + ' yeniden çevrildi → "' + newTr.slice(0, 50) + '"');
   return { ok: true, uIdx, tr: newTr };
+}
+
+async function editCue(tabId, uIdx, rawText, wantGen) {
+  const st = cueState(tabId);
+  if (typeof wantGen !== 'number') return { ok: false, error: 'Bölüm bilgisi güncel değil' };
+  if (staleCueGen(st, wantGen)) return { ok: false, error: EPISODE_CHANGED };
+  if (!validCue(st, uIdx)) return { ok: false, error: 'Düzenlenecek satır bulunamadı' };
+  if (typeof rawText !== 'string') return { ok: false, error: 'Çeviri metni geçersiz' };
+  const text = rawText.replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '').trim();
+  if (!text) return { ok: false, error: 'Çeviri boş olamaz' };
+  if (text.length > MANUAL_CUE_MAX) return { ok: false, error: 'Çeviri 500 karakterden kısa olmalı' };
+
+  const gen = st.gen;
+  const previous = st.tr[uIdx];
+  const wasWeak = isWeak(st, uIdx);
+  const hadFixed = Array.isArray(st.fixedIdx) && st.fixedIdx.includes(uIdx);
+  st.tr[uIdx] = text;
+  if (!Array.isArray(st.weak)) st.weak = [];
+  st.weak[uIdx] = 0;
+  if (!Array.isArray(st.fixedIdx)) st.fixedIdx = [];
+  if (!st.fixedIdx.includes(uIdx)) st.fixedIdx.push(uIdx);
+  if (st.key && !(await cacheMerge(st.key, cacheableTr(st)))) {
+    st.tr[uIdx] = previous;
+    st.weak[uIdx] = wasWeak ? 1 : 0;
+    if (!hadFixed) st.fixedIdx = st.fixedIdx.filter((i) => i !== uIdx);
+    return { ok: false, error: 'Önbelleğe kaydedilemedi; satır değişikliği uygulanmadı' };
+  }
+  commitCues(tabId, st, gen, [[uIdx, text]], { now: true, cache: false });
+  log(tabId, 'Satır #' + (uIdx + 1) + ' elle düzeltildi');
+  return { ok: true, uIdx, tr: text };
 }
 
 // ---- öne alma: ekranda görünmesi gereken ama henüz çevrilmemiş satır ----

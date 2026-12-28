@@ -328,12 +328,14 @@ const WordCard = (() => {
     card.append(Env.el('div', 'crtr-dw', word), meaning);
     card.classList.add('open');
     const series = crtrCleanTitle(document.title).slice(0, 80);
-    const res = await Env.request({ cmd: 'lookupWord', word, en: en || '', ctxTr: tr || '', series, save: !!en });
+    const videoTime = Player.video && Number(Player.video.currentTime);
+    const time = Number.isFinite(videoTime) && videoTime >= 0 ? Math.floor(videoTime) : null;
+    const res = await Env.request({ cmd: 'lookupWord', word, en: en || '', ctxTr: tr || '', series, time, save: !!en });
     if (seq !== openSeq || !isOpen()) return; // bu arada kapatıldı ya da başka sözcük açıldı
     if (!res || !res.ok) { meaning.textContent = TEXT.notFound; return; }
     meaning.textContent = res.tr || '—';
     if (Array.isArray(res.defs) && res.defs.length) card.appendChild(Env.el('div', 'crtr-dd', res.defs.join('\n')));
-    card.appendChild(saveButton(res, { en: en || '', ctxTr: tr || '', series }));
+    card.appendChild(saveButton(res, { en: en || '', ctxTr: tr || '', series, time }));
   }
   function saveButton(res, ctx) {
     const btn = Env.el('div');
@@ -354,7 +356,7 @@ const WordCard = (() => {
           ? await Env.request({ cmd: 'removeVocab', word: res.word })
           : await Env.request({
             cmd: 'saveVocab',
-            entry: { word: res.word, tr: res.tr, defs: res.defs, en: ctx.en, ctxTr: ctx.ctxTr, series: ctx.series, sl: res.sl || 'en' }
+            entry: { word: res.word, tr: res.tr, defs: res.defs, en: ctx.en, ctxTr: ctx.ctxTr, series: ctx.series, time: ctx.time, sl: res.sl || 'en' }
           });
         if (reply && reply.ok) { saved = !saved; paint(); }
       } finally {

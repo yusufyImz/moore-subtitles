@@ -89,6 +89,7 @@
   function itemOf(row) {
     const wrap = document.createElement('div');
     wrap.className = 'qa-item';
+    const rowGen = state.gen;
     const meta = document.createElement('div');
     meta.className = 'qa-meta';
     const extra = [state.speakers && state.speakers[row.u], state.italics && state.italics[row.u] ? 'İtalik' : '', row.tag ? '[' + row.tag + ']' : ''];
@@ -104,16 +105,43 @@
     const acts = document.createElement('div');
     acts.className = 'row';
     acts.append(
-      button('Yeniden çevir', 'small', 'refresh', (e) => retranslate(row, tr, e.currentTarget)),
+      button('Düzenle', 'small', null, (e) => edit(row, tr, acts, e.currentTarget, rowGen)),
+      button('Yeniden çevir', 'small', 'refresh', (e) => retranslate(row, tr, e.currentTarget, rowGen)),
       button('Oynat', 'small', 'play', () => P.toTab({ cmd: 'jumpCue', time: row.time }))
     );
     wrap.append(meta, src, tr, acts);
     return wrap;
   }
 
-  function retranslate(row, tr, btn) {
+  function edit(row, tr, acts, btn, rowGen) {
+    const area = document.createElement('textarea');
+    area.className = 'qa-edit';
+    area.maxLength = 500;
+    area.rows = 2;
+    area.value = row.tr;
+    area.setAttribute('aria-label', '#' + (row.u + 1) + ' Türkçe düzeltmesi');
+    tr.replaceWith(area);
+    acts.textContent = '';
+    const save = button('Kaydet', 'small primary', null, () => {});
+    const cancel = button('Vazgeç', 'small', null, () => {});
+    save.addEventListener('click', () => UI.busy(save, 'Kaydediliyor…', async () => {
+      const r = await P.ask('editCue', { uIdx: row.u, gen: rowGen, tr: area.value });
+      if (r && r.ok) {
+        cachedRowsKey = '';
+        UI.setMsg($('qaMsg'), '#' + (row.u + 1) + ' düzeltildi ve önbelleğe kaydedildi ✓', false);
+        await P.refresh();
+      } else {
+        UI.setMsg($('qaMsg'), (r && r.error) || 'Düzeltme kaydedilemedi.', true);
+      }
+    }));
+    cancel.addEventListener('click', render);
+    acts.append(save, cancel);
+    area.focus();
+  }
+
+  function retranslate(row, tr, btn, rowGen) {
     return UI.busy(btn, 'Çevriliyor…', async () => {
-      const r = await P.ask('retranslateCue', { uIdx: row.u, gen: state && state.gen });
+      const r = await P.ask('retranslateCue', { uIdx: row.u, gen: rowGen });
       if (r && r.ok) {
         tr.textContent = r.tr || '';
         cachedRowsKey = '';
@@ -177,7 +205,7 @@
   P.register({
     render(data) {
       state = data.state;
-      const typing = document.activeElement && document.activeElement.classList.contains('qa-tr');
+      const typing = document.activeElement && document.activeElement.classList.contains('qa-edit');
       if (!typing) render();
     }
   });

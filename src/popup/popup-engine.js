@@ -13,6 +13,59 @@
   let dailyOut = '';
   let usage = null;
   let offBad = false;
+  let cooldownTimer = 0;
+
+  function usageLine(points, selector, values) {
+    if (!points.length) return;
+    const max = Math.max(1, ...values);
+    const coords = values.map((value, i) => {
+      const x = points.length === 1 ? 90 : 4 + (172 * i) / (points.length - 1);
+      const y = 36 - (28 * value) / max;
+      return x.toFixed(1) + ',' + y.toFixed(1);
+    }).join(' ');
+    const line = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+    line.setAttribute('class', selector);
+    line.setAttribute('points', coords);
+    $('gemUsageChart').appendChild(line);
+  }
+
+  function renderHealth() {
+    const box = $('gemHealth');
+    if (!gem.has || !usage) { box.hidden = true; return; }
+    box.hidden = false;
+    const tokens = (usage.inTok || 0) + (usage.outTok || 0) + (usage.thinkTok || 0);
+    const errors = Array.isArray(usage.keyStats) ? usage.keyStats : [];
+    const rate429 = errors.reduce((sum, item) => sum + (Number(item.rate429) || 0), 0);
+    $('gemHealthSummary').textContent = 'Bugün: ' + (usage.n || 0) + ' istek · ' + UI.fmt.tok(tokens) +
+      ' token · ' + rate429 + ' adet 429. Grafik: istek / token.';
+    const chart = $('gemUsageChart');
+    chart.textContent = '';
+    const history = Array.isArray(usage.history) ? usage.history.slice(-14) : [];
+    if (history.length) {
+      usageLine(history, 'requests', history.map((x) => Number(x.n) || 0));
+      usageLine(history, 'tokens', history.map((x) => (Number(x.inTok) || 0) + (Number(x.outTok) || 0) + (Number(x.thinkTok) || 0)));
+    }
+
+    const byId = new Map(errors.map((x) => [x.keyId, x]));
+    const keyRows = (Array.isArray(gem.keys) ? gem.keys : []).map((key) => {
+      const stat = byId.get(key.id);
+      const when = stat && stat.last429At ? ' · son ' + new Date(stat.last429At).toLocaleTimeString() : '';
+      return (key.label || key.mask || 'Anahtar') + ': ' + (stat ? stat.rate429 + ' × 429' + when : '429 yok');
+    });
+    $('gemKeyHealth').textContent = keyRows.join(' · ') || 'Anahtar bazlı 429 kaydı yok.';
+    clearInterval(cooldownTimer);
+    if (!$('keyList').querySelector('.key-sub[data-cooldown-until]')) return;
+    cooldownTimer = setInterval(() => {
+      let active = false;
+      document.querySelectorAll('#keyList .key-sub[data-cooldown-until]').forEach((el) => {
+        const remaining = Math.max(0, Math.ceil((Number(el.dataset.cooldownUntil) - Date.now()) / 1000));
+        el.textContent = remaining ? el.dataset.baseText + ' · Soğuma ' + remaining + 's' : el.dataset.baseText;
+        if (remaining) active = true;
+        else delete el.dataset.cooldownUntil;
+      });
+      if (!active) { clearInterval(cooldownTimer); cooldownTimer = 0; }
+    }, 1000);
+  }
 
   // ---------- Gemini ----------
   function renderGem(models) {
@@ -45,6 +98,7 @@
         await P.refresh();
       }
     });
+    renderHealth();
     const sel = $('selModel');
     if (models) {
       sel.textContent = '';

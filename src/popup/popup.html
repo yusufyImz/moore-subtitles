@@ -306,6 +306,11 @@
         </h2>
         <div id="gemState" class="state">Durum denetleniyor…</div>
         <div id="gemUsage" class="hint" role="status" hidden></div>
+        <div id="gemHealth" class="usage-health" hidden>
+          <div id="gemHealthSummary" class="hint"></div>
+          <svg id="gemUsageChart" class="usage-chart" viewBox="0 0 180 42" role="img" aria-label="Son 14 günlük istek ve token kullanımı"></svg>
+          <div id="gemKeyHealth" class="hint"></div>
+        </div>
         <label class="lbl" for="keyLabelInput">Anahtar etiketi (isteğe bağlı)</label>
         <input id="keyLabelInput" type="text" maxlength="24" placeholder="Örn: Anahtar 1, Yedek" autocomplete="off" />
         <label class="lbl" for="keyInput">API anahtarı (5+ anahtar alt alta veya virgülle eklenebilir)</label>
@@ -451,6 +456,16 @@
             <span class="btn-lbl">Listeyi göster</span>
           </button>
         </div>
+        <div class="grid">
+          <select id="vocabExportFormat" aria-label="Anki dışa aktarma biçimi">
+            <option value="csv">CSV</option>
+            <option value="tsv">TSV</option>
+          </select>
+          <input id="vocabSearch" type="search" placeholder="Kelime, cümle veya seri ara…" autocomplete="off" aria-label="Kelime defterinde ara" />
+        </div>
+        <select id="vocabSeriesFilter" aria-label="Seriye göre filtrele">
+          <option value="">Tüm seriler</option>
+        </select>
         <div id="vocabList" class="list" hidden></div>
         <div class="row">
           <button id="btnClearVocab" type="button" class="danger">
@@ -472,6 +487,11 @@
         </h2>
         <div id="cacheInfo" class="state">Hesaplanıyor…</div>
         <p class="hint">Çevrilen bölümler saklanır (en çok 150 bölüm), yeniden açınca hemen gelir.</p>
+        <label class="setting">
+          <span class="setting-txt"><b>Çeviri önbelleğini yedeğe ekle</b><small>Kapalıyken yalnızca profil ayarları ve kelime defteri alınır.</small></span>
+          <input id="backupIncludeCache" type="checkbox" />
+        </label>
+        <p class="hint">Gemini API anahtarları yedek dosyasına hiçbir zaman eklenmez.</p>
         <div class="grid">
           <button id="btnExportCache" type="button">
             <svg class="ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
@@ -486,6 +506,9 @@
           <button id="btnClearCache" type="button" class="danger">
             <svg class="ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
             <span class="btn-lbl">Önbelleği temizle</span>
+          </button>
+          <button id="btnClearProfile" type="button" class="danger">
+            <span class="btn-lbl">Profil verilerini temizle</span>
           </button>
         </div>
         <input id="backupInput" type="file" accept=".json,application/json" hidden />

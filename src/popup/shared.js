@@ -417,7 +417,13 @@
       title.appendChild(pill);
       const sub = document.createElement('div');
       sub.className = 'key-sub';
-      sub.textContent = (k.mask || '••••') + ' · ' + (k.n || 0) + ' model';
+      const base = (k.mask || '••••') + ' · ' + (k.n || 0) + ' model';
+      const seconds = Number(k.coolingSec) || 0;
+      sub.textContent = base + (seconds > 0 ? ' · Soğuma ' + seconds + 's' : '');
+      if (seconds > 0) {
+        sub.dataset.baseText = base;
+        sub.dataset.cooldownUntil = String(Date.now() + seconds * 1000);
+      }
       meta.append(title, sub);
 
       const acts = document.createElement('div');

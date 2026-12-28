@@ -554,6 +554,7 @@ button.sw.on::after {
   font-size: 12.5px;
   white-space: pre-wrap;
 }
+.qa-edit { width: 100%; min-height: 48px; resize: vertical; }
 
 .vocab-item {
   display: flex;
@@ -593,6 +594,11 @@ button.sw.on::after {
 .key-meta { min-width: 0; }
 .key-name { font-size: 12.5px; font-weight: 600; display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
 .key-sub { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.usage-health { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
+.usage-chart { display: block; width: 100%; height: 42px; margin: 4px 0; overflow: visible; }
+.usage-chart .requests { fill: none; stroke: var(--accent); stroke-width: 2; }
+.usage-chart .tokens { fill: none; stroke: var(--ok); stroke-width: 2; }
+.usage-key-row { margin-top: 3px; }
 .key-acts { display: flex; gap: 4px; flex: none; }
 .key-acts button.small { min-height: 28px; padding: 4px 8px; font-size: 11px; }
 

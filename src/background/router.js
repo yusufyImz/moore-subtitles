@@ -138,7 +138,8 @@ const HANDLERS = {
   exportAss({ tabId, msg }) { return exportAssFor(tabId, msg); },
   exportReport({ tabId }) { return buildEpisodeReport(tabId); },
   async clearCache() { return { ok: true, cleared: await clearCache() }; },
-  async exportCache() { return { ok: true, backup: await exportCacheBackup() }; },
+  clearProfile() { return clearProfileData(); },
+  async exportCache({ msg }) { return { ok: true, backup: await exportCacheBackup(msg.includeCache !== false) }; },
   importCache({ msg }) { return importCacheBackup(msg.backup); },
 
   setGlossary({ tabId, msg }) { return setGlossary(tabId, msg.glossary, msg.seriesKey, msg.seriesGlossary); },
@@ -150,14 +151,14 @@ const HANDLERS = {
 
   lookupWord({ tabId, msg }) {
     return lookupWord(String(msg.word || ''), {
-      sl: msg.sl, en: msg.en, ctxTr: msg.ctxTr, series: msg.series, save: msg.save !== false
+      sl: msg.sl, en: msg.en, ctxTr: msg.ctxTr, series: msg.series, time: msg.time, save: msg.save !== false
     }, tabId);
   },
   async getVocab() { return { ok: true, vocab: await getVocab() }; },
   saveVocab({ msg }) { return upsertVocabEntry(msg.entry || {}); },
   removeVocab({ msg }) { return removeVocabWord(String(msg.word || '')); },
   async clearVocab() { await clearVocab(); return { ok: true }; },
-  exportVocab() { return exportVocabCsv(); },
+  exportVocab({ msg }) { return exportVocabCsv(msg.format); },
 
   setPrefLang({ tabId, msg }) { return setPrefLang(tabId, String(msg.lang || 'auto')); },
   setKey({ tabId, msg }) { return setKey(tabId, String(msg.key || '').trim()); },
@@ -177,6 +178,7 @@ const HANDLERS = {
   async cycleSource({ tabId }) { if (tabId != null) await cycleSource(tabId); return { ok: true }; },
   async retranslate({ tabId }) { if (tabId != null) await reTranslate(tabId, true); return { ok: true }; },
   retranslateCue({ tabId, msg }) { return retranslateCue(tabId, Number(msg.uIdx), msg.gen); },
+  editCue({ tabId, msg }) { return editCue(tabId, Number(msg.uIdx), msg.tr, msg.gen); },
   prioritizeCue({ tabId, msg, sender, fromExtPage }) {
     if (!fromExtPage) noteVideoFrame(tabId, sender && sender.frameId);
     return prioritizeCue(tabId, Number(msg.uIdx), msg.pos);
