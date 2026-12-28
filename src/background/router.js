@@ -3,7 +3,7 @@
 // yalnızca eklentinin kendi sayfalarından (menü, ayar sayfası) kabul edilir.
 'use strict';
 
-const CONTENT_OK = new Set(['capture', 'getState', 'lookupWord', 'note', 'pos', 'prioritizeCue', 'retranslateCue', 'removeVocab', 'saveVocab']);
+const CONTENT_OK = new Set(['capture', 'getState', 'lookupWord', 'note', 'pos', 'prioritizeCue', 'retranslateCue', 'removeVocab', 'saveVocab', 'setEpisodeSync']);
 const PROGRESS_LOG_MAX = 80;
 const POPUP_VOCAB_MAX = 20;
 
@@ -70,14 +70,15 @@ const HANDLERS = {
 
   async getPopupData({ tabId }) {
     const st = stateOf(tabId);
-    const [g, title, seriesMap, vocab, prefLang, glossary, cache] = await Promise.all([
+    const [g, title, seriesMap, vocab, prefLang, glossary, cache, sync] = await Promise.all([
       getGem(),
       tabId != null ? seriesTitle(tabId) : Promise.resolve(''),
       getSeriesGlossaries(),
       getVocab(),
       getPrefLang(),
       getGlossary(),
-      getCacheStats()
+      getCacheStats(),
+      tabId != null ? effectiveEpisodeSync(tabId) : Promise.resolve(null)
     ]);
     refreshGemInfo(g);
     const seriesKey = extractSeriesKey(title);
@@ -103,6 +104,7 @@ const HANDLERS = {
       models: g.models || [],
       glossary,
       cache,
+      sync,
       tabId
     };
   },
@@ -142,6 +144,8 @@ const HANDLERS = {
   setGlossary({ tabId, msg }) { return setGlossary(tabId, msg.glossary, msg.seriesKey, msg.seriesGlossary); },
   analyzeGlossary({ tabId }) { return analyzeSeriesGlossary(tabId); },
   setSeriesHonorifics({ tabId, msg }) { return setSeriesHonorifics(tabId, msg.seriesKey, msg.keep !== false); },
+  setEpisodeSync({ tabId, msg }) { return setEpisodeSync(tabId, msg.delay, msg.seriesKey, msg.episodeId); },
+  applySeriesSync({ tabId }) { return applySeriesSync(tabId); },
   retryMissing({ tabId }) { return retryMissing(tabId); },
 
   lookupWord({ tabId, msg }) {

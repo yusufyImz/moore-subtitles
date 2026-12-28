@@ -52,9 +52,11 @@
 | `Alt + R` | Ekrandaki satırı yeniden çevir |
 | `Alt + S` | Açılış/kapanış şarkı sözlerini gizle / göster |
 | `Alt + H` | Crunchyroll orijinal altyazısını gizle / göster |
-| `Alt + [` / `Alt + ]` | Senkronu `-0.5 sn` / `+0.5 sn` kaydır |
-| `Alt + 0` | Senkronu sıfırla |
+| `Alt + [` / `Alt + ]` | Bölüm senkronunu `-0.5 sn` / `+0.5 sn` kaydır ve hatırla |
+| `Alt + 0` | Bu bölümün senkronunu sıfırla |
 | `Esc` | Açık kelime kartını kapat |
+
+Popup'taki **Bu senkronu tüm seriye uygula** düğmesi bölüm kaymasını seri varsayılanı yapar.
 
 ## Mimari
 

@@ -120,8 +120,8 @@ video.crtr-hidecue::-webkit-media-text-track-container{opacity:0 !important;}
     const dict = controlButton('Sözlük', 'Çift altyazıda kelime sözlüğünü aç');
     tr.addEventListener('click', () => Sync.saveSettings({ enabled: !Sync.settings.enabled }));
     dual.addEventListener('click', () => Sync.saveSettings({ dual: !Sync.settings.dual }));
-    minus.addEventListener('click', () => Sync.saveSettings({ delay: Math.max(-15, Math.min(15, (Number(Sync.settings.delay) || 0) - 0.5)) }));
-    plus.addEventListener('click', () => Sync.saveSettings({ delay: Math.max(-15, Math.min(15, (Number(Sync.settings.delay) || 0) + 0.5)) }));
+    minus.addEventListener('click', () => Sync.saveEpisodeSync((Number.isFinite(Sync.episode.syncDelay) ? Sync.episode.syncDelay : (Number(Sync.settings.delay) || 0)) - 0.5));
+    plus.addEventListener('click', () => Sync.saveEpisodeSync((Number.isFinite(Sync.episode.syncDelay) ? Sync.episode.syncDelay : (Number(Sync.settings.delay) || 0)) + 0.5));
     dict.addEventListener('click', () => Sync.saveSettings({ dual: true }));
     parts.controls.append(tr, dual, minus, plus, dict);
     parts.root.append(parts.top, parts.bottom, parts.dict, parts.controls);

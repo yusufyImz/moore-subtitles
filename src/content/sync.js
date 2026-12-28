@@ -73,6 +73,27 @@ const Sync = (() => {
       applySettings(next, false);
     });
   }
+  function saveEpisodeSync(value) {
+    const n = Number(value);
+    if (value == null || value === '' || !Number.isFinite(n)) return Promise.resolve({ ok: false, error: 'Senkron değeri geçersiz' });
+    const delay = Math.round(Math.max(-15, Math.min(15, n)) * 10) / 10;
+    if (episode.gen < 0) { saveSettings({ delay }); return Promise.resolve({ ok: true, delay }); }
+    if (!episode.syncSeriesKey || !episode.syncEpisodeId) {
+      saveSettings({ delay });
+      return Promise.resolve({ ok: true, delay });
+    }
+    const target = episode;
+    const previous = target.syncDelay;
+    target.syncDelay = delay;
+    notifyEpisode('sync');
+    return Env.request({ cmd: 'setEpisodeSync', delay, seriesKey: target.syncSeriesKey, episodeId: target.syncEpisodeId }).then((res) => {
+      if (res && res.ok) return res;
+      if (episode === target) episode.syncDelay = previous;
+      notifyEpisode('sync');
+      Env.warn((res && res.error) || 'Bölüm senkronu kaydedilemedi');
+      return res || { ok: false, error: 'Bölüm senkronu kaydedilemedi' };
+    });
+  }
 
   // Telefonda menü ayrı sekmede açılır; bu sırada bölüm sekmesi dondurulup değişiklik olayını
   // kaçırabilir. Sekmeye dönünce ayarlar depodan yeniden okunur.
@@ -105,6 +126,9 @@ const Sync = (() => {
       italics: m.italics || [],
       speakers: m.speakers || [],
       styleColors: m.styleColors || [],
+      syncDelay: Number.isFinite(m.syncDelay) ? m.syncDelay : undefined,
+      syncSeriesKey: m.syncSeriesKey || '',
+      syncEpisodeId: m.syncEpisodeId || '',
       subLang: m.subLang || '',
       cues: Array.isArray(m.cues) ? m.cues : [],
       tr: Array.isArray(m.tr) ? m.tr.slice() : new Array(uniq.length).fill(null),
@@ -206,6 +230,7 @@ const Sync = (() => {
   }
   // "Şarkı sözlerini gizle" açıkken açılış/kapanış şarkı satırları gösterilmez
   function songHidden(u) { return !!settings.hideSongs && episode.kinds[u] === 'lyric'; }
+  function effectiveDelay() { return Number.isFinite(episode.syncDelay) ? episode.syncDelay : (settings.delay || 0); }
   function lastStartingBefore(cues, t) {
     let lo = 0;
     let hi = cues.length - 1;
@@ -220,6 +245,6 @@ const Sync = (() => {
   return {
     get settings() { return settings; },
     get episode() { return episode; },
-    dbg, onSettings, saveSettings, onEpisode, resync, activeAt, songHidden
+    dbg, onSettings, saveSettings, saveEpisodeSync, onEpisode, resync, activeAt, songHidden, effectiveDelay
   };
 })();

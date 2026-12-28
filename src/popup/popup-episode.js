@@ -199,7 +199,7 @@
   });
 
   async function exportSrt(dual) {
-    const r = await P.ask('exportSrt', { delay: Number(P.settings.delay) || 0, dual });
+    const r = await P.ask('exportSrt', { delay: effectiveDelay(), dual });
     if (!r || !r.ok || !r.srt) {
       UI.setMsg(actMsg, (r && r.error) || 'İndirilecek altyazı bulunamadı.', true);
       return;
@@ -209,7 +209,7 @@
     UI.setMsg(actMsg, name + ' indirildi ✓ (' + (r.done || 0) + ' / ' + (r.total || 0) + ' çevrildi)', false);
   }
   async function exportAss(dual) {
-    const r = await P.ask('exportAss', { delay: Number(P.settings.delay) || 0, dual });
+    const r = await P.ask('exportAss', { delay: effectiveDelay(), dual });
     if (!r || !r.ok || !r.ass) {
       UI.setMsg(actMsg, (r && r.error) || 'İndirilecek altyazı bulunamadı.', true);
       return;
@@ -221,6 +221,11 @@
   $('btnExportSrt').addEventListener('click', () => exportSrt(false));
   $('btnExportDual').addEventListener('click', () => exportSrt(true));
   $('btnExportAss').addEventListener('click', () => exportAss(!!P.settings.dual));
+
+  function effectiveDelay() {
+    const sync = P.data && P.data.sync;
+    return sync && Number.isFinite(sync.delay) ? sync.delay : (Number(P.settings.delay) || 0);
+  }
 
   $('btnToggleLog').addEventListener('click', () => {
     const box = $('logBox');

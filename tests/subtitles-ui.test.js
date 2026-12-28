@@ -94,6 +94,8 @@ describe('Subtitles ASS export, UI helpers, dual styling & keyboard shortcuts', 
     const env = makeBgEnv();
     const { ctx } = env;
     assert.equal(vm.runInContext("CONTENT_OK.has('retranslateCue')", ctx), true);
+    assert.equal(vm.runInContext("CONTENT_OK.has('setEpisodeSync')", ctx), true);
+    assert.equal(vm.runInContext("CONTENT_OK.has('applySeriesSync')", ctx), false);
 
     // Verify main.js keydown bindings for Alt+R, Alt+S, Alt+H
     const savedPatches = [];

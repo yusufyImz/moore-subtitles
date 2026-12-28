@@ -60,7 +60,7 @@ const Player = (() => {
     watchSize(v);
     return true;
   }
-  const delay = () => Sync.settings.delay || 0;
+  const delay = () => Sync.effectiveDelay();
   const playbackTime = () => Math.max(0, video.currentTime - delay());
 
   // ---------------- yerleşim ----------------

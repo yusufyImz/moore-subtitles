@@ -56,8 +56,9 @@
     return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || !!(t && t.isContentEditable);
   };
   function shiftDelay(delta) {
-    const next = +((Sync.settings.delay || 0) + delta).toFixed(1);
-    Sync.saveSettings({ delay: Math.max(-DELAY_LIMIT_S, Math.min(DELAY_LIMIT_S, next)) });
+    const current = Number.isFinite(Sync.episode.syncDelay) ? Sync.episode.syncDelay : (Sync.settings.delay || 0);
+    const next = +((current + delta).toFixed(1));
+    Sync.saveEpisodeSync(Math.max(-DELAY_LIMIT_S, Math.min(DELAY_LIMIT_S, next)));
   }
   function onKey(e) {
     if (!e.isTrusted) return; // sayfanın ürettiği sahte tuş olayı
@@ -76,7 +77,7 @@
     else if (k === 'h') action = () => Sync.saveSettings({ hideOriginal: !s.hideOriginal });
     else if (e.key === '[' || e.code === 'BracketLeft') action = () => shiftDelay(-0.5);
     else if (e.key === ']' || e.code === 'BracketRight') action = () => shiftDelay(0.5);
-    else if (e.key === '0') action = () => Sync.saveSettings({ delay: 0 });
+    else if (e.key === '0') action = () => Sync.saveEpisodeSync(0);
     if (!action) return;
     e.preventDefault();
     action();

@@ -12,6 +12,9 @@ const PREF_LANG_MAX = 12;
 const IMPORT_LINE_MAX = 2000;          // yedekteki tek çeviri satırı
 const IMPORT_SERIES_MAX = 200;         // yedekten gelen seri sözlüğü sayısı
 const SERIES_KEY_MAX = 120;
+const SYNC_SERIES_MAX = 100;
+const SYNC_EPISODE_MAX = 500;
+const SYNC_DELAY_LIMIT = 15;
 
 // Tek anahtar okur; hata ya da yanlış türde değer → varsayılan
 async function readLocal(key, isValid, fallback) {
@@ -247,6 +250,133 @@ async function getEffectiveGlossary(tabId) {
   const seriesG = isStr(map[sk]) ? map[sk] : '';
   const honor = (await honorificsKept(sk)) ? '' : HONORIFIC_DROP_RULE;
   return [globalG, seriesG, honor].filter(Boolean).join('\n');
+}
+
+function boundedSyncDelay(value) {
+  if (value == null || value === '' || typeof value === 'boolean') return null;
+  const n = Number(value);
+  if (!Number.isFinite(n)) return null;
+  return Math.round(Math.max(-SYNC_DELAY_LIMIT, Math.min(SYNC_DELAY_LIMIT, n)) * 10) / 10;
+}
+
+function normalizeSyncMemory(raw) {
+  const source = isObj(raw) ? raw : {};
+  const series = {};
+  const episodes = {};
+  for (const [key, value] of Object.entries(isObj(source.series) ? source.series : {})) {
+    const cleanKey = String(key).trim().slice(0, SERIES_KEY_MAX);
+    const delay = boundedSyncDelay(value);
+    if (cleanKey && delay != null && !isUnsafeKey(cleanKey)) series[cleanKey] = delay;
+  }
+  for (const [rawSeries, rawEpisodes] of Object.entries(isObj(source.episodes) ? source.episodes : {})) {
+    const seriesKey = String(rawSeries).trim().slice(0, SERIES_KEY_MAX);
+    if (!seriesKey || isUnsafeKey(seriesKey) || !isObj(rawEpisodes)) continue;
+    const kept = {};
+    for (const [episodeId, value] of Object.entries(rawEpisodes)) {
+      const delay = boundedSyncDelay(value);
+      if (/^[A-Z0-9]{5,24}$/.test(episodeId) && delay != null) kept[episodeId] = delay;
+    }
+    if (Object.keys(kept).length) episodes[seriesKey] = kept;
+  }
+  return { series, episodes };
+}
+
+async function episodeSyncContext(tabId, pageUrl) {
+  if (tabId == null) return { seriesKey: '', episodeId: '' };
+  const st = tabs.get(tabId);
+  const title = await seriesTitle(tabId);
+  return {
+    seriesKey: extractSeriesKey(title),
+    episodeId: watchIdOf(pageUrl) || watchIdOf(st && st.pageUrl) || ''
+  };
+}
+
+async function effectiveEpisodeSync(tabId, pageUrl) {
+  const context = await episodeSyncContext(tabId, pageUrl);
+  let baseDelay = 0;
+  try {
+    const r = await chrome.storage.local.get('settings');
+    baseDelay = boundedSyncDelay(crtrMergeSettings(r.settings).delay) || 0;
+  } catch (e) {}
+  const memory = normalizeSyncMemory(await readLocal('syncOffsets', isObj, {}));
+  const episodeValues = memory.episodes[context.seriesKey];
+  if (context.episodeId && episodeValues && Object.prototype.hasOwnProperty.call(episodeValues, context.episodeId)) {
+    return Object.assign(context, { delay: episodeValues[context.episodeId], source: 'episode' });
+  }
+  if (Object.prototype.hasOwnProperty.call(memory.series, context.seriesKey)) {
+    return Object.assign(context, { delay: memory.series[context.seriesKey], source: 'series' });
+  }
+  return Object.assign(context, { delay: baseDelay, source: 'settings' });
+}
+
+async function setEpisodeSync(tabId, value, expectedSeries, expectedEpisode) {
+  const delay = boundedSyncDelay(value);
+  if (delay == null) return { ok: false, error: 'Senkron değeri geçersiz' };
+  const context = await episodeSyncContext(tabId);
+  if (!context.seriesKey || !context.episodeId) return { ok: false, error: 'Aktif bölüm kimliği bulunamadı' };
+  if ((expectedSeries && expectedSeries !== context.seriesKey) || (expectedEpisode && expectedEpisode !== context.episodeId)) {
+    return { ok: false, error: 'Bölüm değişti; senkron ayarı uygulanmadı' };
+  }
+  await updateLocal('syncOffsets', (cur) => {
+    const memory = normalizeSyncMemory(cur);
+    const series = Object.assign({}, memory.series);
+    const episodes = Object.assign({}, memory.episodes);
+    const values = Object.assign({}, episodes[context.seriesKey] || {});
+    delete values[context.episodeId];
+    values[context.episodeId] = delay;
+    delete episodes[context.seriesKey];
+    episodes[context.seriesKey] = values;
+    const episodeEntries = Object.entries(episodes);
+    let remaining = SYNC_EPISODE_MAX;
+    const compact = {};
+    for (const [sk, entries] of episodeEntries.reverse()) {
+      const kept = Object.entries(entries).slice(-remaining);
+      if (kept.length) compact[sk] = Object.fromEntries(kept);
+      remaining -= kept.length;
+      if (remaining <= 0) break;
+    }
+    return { series, episodes: compact };
+  });
+  const st = tabs.get(tabId);
+  if (st) {
+    st.syncDelay = delay;
+    st.syncSeriesKey = context.seriesKey;
+    st.syncEpisodeId = context.episodeId;
+    sendReset(tabId, st);
+    scheduleSaveTab(tabId, true);
+    log(tabId, 'Bölüm senkronu kaydedildi: ' + delay.toFixed(1) + ' sn');
+  }
+  return { ok: true, seriesKey: context.seriesKey, episodeId: context.episodeId, delay };
+}
+
+async function applySeriesSync(tabId) {
+  const context = await episodeSyncContext(tabId);
+  const st = tabs.get(tabId);
+  if (!st || !context.seriesKey || !context.episodeId) return { ok: false, error: 'Aktif bölüm bulunamadı' };
+  const delay = boundedSyncDelay(Number.isFinite(st.syncDelay) ? st.syncDelay : (await effectiveEpisodeSync(tabId)).delay);
+  if (delay == null) return { ok: false, error: 'Bölüm senkronu henüz hazır değil' };
+  await updateLocal('syncOffsets', (cur) => {
+    const memory = normalizeSyncMemory(cur);
+    const series = Object.assign({}, memory.series);
+    const episodes = Object.assign({}, memory.episodes);
+    delete episodes[context.seriesKey];
+    delete series[context.seriesKey];
+    series[context.seriesKey] = delay;
+    const keys = Object.keys(series);
+    for (const key of keys.slice(0, Math.max(0, keys.length - SYNC_SERIES_MAX))) delete series[key];
+    return { series, episodes };
+  });
+  st.syncDelay = delay;
+  st.syncSeriesKey = context.seriesKey;
+  st.syncEpisodeId = context.episodeId;
+  for (const [id, other] of tabs) {
+    if (!other || other.syncSeriesKey !== context.seriesKey) continue;
+    other.syncDelay = delay;
+    sendReset(id, other);
+    scheduleSaveTab(id, true);
+  }
+  log(tabId, 'Senkron tüm seriye uygulandı: ' + delay.toFixed(1) + ' sn');
+  return { ok: true, seriesKey: context.seriesKey, delay };
 }
 
 async function setGlossary(tabId, globalText, seriesKey, seriesText) {

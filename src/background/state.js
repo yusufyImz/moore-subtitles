@@ -89,6 +89,9 @@ function serializeDyn(st) {
     total: st.total,
     status: st.status,
     pos: st.pos || 0,
+    syncDelay: Number.isFinite(st.syncDelay) ? st.syncDelay : null,
+    syncSeriesKey: st.syncSeriesKey || '',
+    syncEpisodeId: st.syncEpisodeId || '',
     log: st.log || []
   };
 }
@@ -267,6 +270,9 @@ function snapshot(st) {
     gstat: st.gstat || null,
     rawCount: st.rawCount,
     page: st.srcPage || '',
+    syncDelay: Number.isFinite(st.syncDelay) ? st.syncDelay : null,
+    syncSeriesKey: st.syncSeriesKey || '',
+    syncEpisodeId: st.syncEpisodeId || '',
     log: st.log || [],
     cands: candSummary(st),
     styles: styleSummary(st)

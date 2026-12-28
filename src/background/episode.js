@@ -107,6 +107,7 @@ function isSmallerCopy(st, parsed, pageUrl) {
 
 function startEpisode(st, a) {
   const { parsed } = a;
+  const sync = a.sync || { source: 'settings', delay: null, seriesKey: '', episodeId: '' };
   Object.assign(st, {
     gen: a.gen,
     key: a.key,
@@ -136,6 +137,9 @@ function startEpisode(st, a) {
     done: 0,
     total: parsed.uniq.length,
     status: 'translating',
+    syncDelay: sync.source === 'settings' ? null : sync.delay,
+    syncSeriesKey: sync.seriesKey,
+    syncEpisodeId: sync.episodeId,
     prioSet: new Set(),
     next: null
   });
@@ -252,8 +256,13 @@ async function acceptNow(tabId, text, url, source, force, override, pageUrl) {
     // Aynı altyazı başka izleme sayfasında (altyazılı/dublajlı sürüm): sayfa güncellenir, yoksa
     // içerik betiği bölümü eski sayfaya ait sanıp hiçbir satırı göstermez
     if (pageUrl && pageUrl !== st.srcPage) {
+      const sync = await effectiveEpisodeSync(tabId, pageUrl);
+      if (tabs.get(tabId) !== st) return false;
       st.pageUrl = pageUrl;
       st.srcPage = pageUrl;
+      st.syncDelay = sync.source === 'settings' ? null : sync.delay;
+      st.syncSeriesKey = sync.seriesKey;
+      st.syncEpisodeId = sync.episodeId;
       sendReset(tabId, st);
       scheduleSaveTab(tabId, true);
     }
@@ -264,10 +273,12 @@ async function acceptNow(tabId, text, url, source, force, override, pageUrl) {
     return false;
   }
   const reuse = force ? null : reusableLines(st, cfgSig, pageUrl);
+  const sync = await effectiveEpisodeSync(tabId, pageUrl || st.pageUrl);
+  if (tabs.get(tabId) !== st) return false;
   // Yarım kalan bölümün çevrilmiş satırları kaybolmasın: döndüğünde yalnızca eksikler çevrilir
   if (st.key && st.key !== key && st.status === 'translating' && Array.isArray(st.tr) && countDone(st.tr) > 0) cacheMerge(st.key, cacheableTr(st));
   const gen = nextGen();
-  startEpisode(st, { gen, key, cfgSig, url, pageUrl, text, source, engine, parsed, dropHonor });
+  startEpisode(st, { gen, key, cfgSig, url, pageUrl, text, source, engine, parsed, dropHonor, sync });
   log(tabId, 'Kullanılıyor: ' + source + ' — ' + parsed.rawCount + ' satır → ' + parsed.uniq.length + ' cümle');
   takeOverPrefetch(tabId, st);
   if (!force && st.status !== 'ready' && !(await loadFromCache(tabId, st, gen, altKeys))) return true;
