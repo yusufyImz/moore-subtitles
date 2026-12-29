@@ -1,69 +1,4 @@
-/* popup.css: Moore Subtitles — Warm Obsidian Cinema Studio theme (fast composited UI, zero heavy blur) */
-:root {
-  color-scheme: dark;
-  --bg: #0b0b0e;
-  --bg-top: #111116;
-  --bg-glow: radial-gradient(120% 80% at 50% -18%, rgba(245, 124, 36, 0.11), transparent 65%);
-  --surface: #14141a;
-  --surface-hi: #191921;
-  --surface-2: #1e1e27;
-  --surface-hover: #272733;
-  --field: #0e0e13;
-  --line: rgba(255, 255, 255, 0.08);
-  --line-strong: rgba(255, 255, 255, 0.15);
-  --highlight: inset 0 1px 0 rgba(255, 255, 255, 0.055);
-  --shadow-card: 0 2px 10px rgba(0, 0, 0, 0.28);
-  --text: #f4f4f7;
-  --muted: #9898a8;
-  --accent: #f57c24;
-  --accent-hi: #ff9442;
-  --accent-soft: rgba(245, 124, 36, 0.14);
-  --accent-ink: #170901;
-  --ok: #4ade80;
-  --ok-bg: rgba(34, 197, 94, 0.14);
-  --warn: #fbbf24;
-  --warn-bg: rgba(245, 158, 11, 0.14);
-  --bad: #fb7185;
-  --bad-bg: rgba(244, 63, 94, 0.15);
-  --radius: 13px;
-  --radius-sm: 10px;
-  --tap: 40px;
-  --focus: 0 0 0 2.5px color-mix(in srgb, var(--accent) 55%, transparent);
-}
-
-@media (prefers-color-scheme: light) {
-  :root {
-    color-scheme: light;
-    --bg: #f5f3ef;
-    --bg-top: #fbfaf8;
-    --bg-glow: radial-gradient(120% 80% at 50% -18%, rgba(212, 90, 0, 0.09), transparent 65%);
-    --surface: #ffffff;
-    --surface-hi: #fcfbf9;
-    --surface-2: #efece6;
-    --surface-hover: #e6e2da;
-    --field: #faf9f6;
-    --line: rgba(20, 20, 24, 0.09);
-    --line-strong: rgba(20, 20, 24, 0.16);
-    --highlight: inset 0 1px 0 rgba(255, 255, 255, 0.9);
-    --shadow-card: 0 1px 6px rgba(20, 20, 24, 0.06);
-    --text: #16161a;
-    --muted: #5d5d6b;
-    --accent: #d95a00;
-    --accent-hi: #ec6d10;
-    --accent-soft: rgba(217, 90, 0, 0.11);
-    --accent-ink: #ffffff;
-    --ok: #15803d;
-    --ok-bg: rgba(21, 128, 61, 0.11);
-    --warn: #a16207;
-    --warn-bg: rgba(217, 119, 6, 0.12);
-    --bad: #be123c;
-    --bad-bg: rgba(190, 18, 60, 0.11);
-  }
-}
-
-@media (pointer: coarse) {
-  :root { --tap: 46px; }
-}
+/* popup.css: popup and options component layout; design values live in ../ui/tokens.css */
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
@@ -71,7 +6,7 @@ html { background: var(--bg); }
 
 body {
   margin: 0;
-  width: 404px;
+  width: 380px;
   max-width: 100vw;
   min-height: 100%;
   background: var(--bg-glow), var(--bg);
@@ -175,7 +110,8 @@ svg.ico {
 .tabs::-webkit-scrollbar { display: none; }
 
 .tab {
-  flex: 1 0 auto;
+  flex: 1 1 0;
+  min-width: 0;
   position: relative;
   display: flex;
   flex-direction: column;
@@ -189,10 +125,11 @@ svg.ico {
   border-radius: 10px;
   background: transparent;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 600;
   transition: color .14s ease, background-color .14s ease, border-color .14s ease;
 }
+.tab span { white-space: nowrap; }
 .tab:hover:not([aria-selected="true"]) {
   color: var(--text);
   background: var(--surface-2);
@@ -242,10 +179,18 @@ main { padding: 10px 12px calc(16px + env(safe-area-inset-bottom)); }
   border-color: color-mix(in srgb, var(--accent) 30%, var(--line));
 }
 
+.live-engine-strip {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+  margin-bottom: 10px;
+}
 .ep-summary {
-  width: 100%;
+  flex: 1 1 auto;
+  min-width: 0;
+  width: auto;
   min-height: 44px;
-  margin: 0 0 10px;
+  margin: 0;
   padding: 8px 11px;
   display: flex;
   align-items: center;
@@ -303,8 +248,20 @@ main { padding: 10px 12px calc(16px + env(safe-area-inset-bottom)); }
 }
 .ep-sum-chev { color: var(--muted); opacity: 0.85; flex: none; }
 .ep-summary .badge { flex: none; }
+.quick-pause {
+  flex: 0 0 auto;
+  min-width: 82px;
+  min-height: 44px;
+  padding: 6px 9px;
+  border-color: color-mix(in srgb, var(--accent) 35%, var(--line));
+  background: var(--accent-soft);
+  color: var(--accent-hi);
+  font-size: 11px;
+}
+.quick-pause[aria-pressed="true"] { color: var(--warn); background: var(--warn-bg); border-color: color-mix(in srgb, var(--warn) 32%, transparent); }
 @media (pointer: coarse) {
   .ep-summary { min-height: max(48px, var(--tap)); padding: 10px 12px; gap: 10px; }
+  .quick-pause { min-height: max(48px, var(--tap)); }
   .ep-sum-title { font-size: 13.5px; }
   .ep-sum-meta { font-size: 12px; }
 }
@@ -597,6 +554,7 @@ button.sw.on::after {
   font-size: 12.5px;
   white-space: pre-wrap;
 }
+.qa-edit { width: 100%; min-height: 48px; resize: vertical; }
 
 .vocab-item {
   display: flex;
@@ -636,6 +594,11 @@ button.sw.on::after {
 .key-meta { min-width: 0; }
 .key-name { font-size: 12.5px; font-weight: 600; display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
 .key-sub { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.usage-health { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
+.usage-chart { display: block; width: 100%; height: 42px; margin: 4px 0; overflow: visible; }
+.usage-chart .requests { fill: none; stroke: var(--accent); stroke-width: 2; }
+.usage-chart .tokens { fill: none; stroke: var(--ok); stroke-width: 2; }
+.usage-key-row { margin-top: 3px; }
 .key-acts { display: flex; gap: 4px; flex: none; }
 .key-acts button.small { min-height: 28px; padding: 4px 8px; font-size: 11px; }
 
@@ -650,5 +613,37 @@ button.sw.on::after {
 }
 .pill.ok { background: var(--ok-bg); color: var(--ok); }
 .pill.warn { background: var(--warn-bg); color: var(--warn); }
+
+.utility-links {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.utility-links button { min-width: 0; padding: 6px 5px; font-size: 11px; }
+.utility-back { width: 100%; margin-bottom: 8px; color: var(--muted); justify-content: flex-start; }
+
+.look-preview {
+  min-height: 100px;
+  margin-top: 10px;
+  padding: 22px 12px;
+  display: grid;
+  align-content: end;
+  justify-items: center;
+  gap: 5px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background:
+    linear-gradient(180deg, rgba(0, 0, 0, 0.02), rgba(0, 0, 0, 0.52)),
+    radial-gradient(80% 130% at 50% 0%, #586174, #20232d 68%);
+  text-align: center;
+}
+.look-preview > div {
+  max-width: 100%;
+  padding: 3px 8px;
+  border-radius: 5px;
+  line-height: 1.3;
+  text-shadow: 0 1px 3px #000, 0 0 5px #000;
+}
+.look-preview #lookPreviewDual { color: #e4e4e4; font-size: 14px; }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

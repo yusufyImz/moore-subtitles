@@ -58,6 +58,7 @@ function serializeStatic(st) {
     styles: st.styles,
     speakers: st.speakers,
     italics: st.italics,
+    styleColors: st.styleColors,
     cues: st.cues,
     rawCount: st.rawCount,
     text: typeof st.text === 'string' && st.text.length <= STATIC_TEXT_MAX ? st.text : undefined
@@ -88,6 +89,9 @@ function serializeDyn(st) {
     total: st.total,
     status: st.status,
     pos: st.pos || 0,
+    syncDelay: Number.isFinite(st.syncDelay) ? st.syncDelay : null,
+    syncSeriesKey: st.syncSeriesKey || '',
+    syncEpisodeId: st.syncEpisodeId || '',
     log: st.log || []
   };
 }
@@ -253,6 +257,7 @@ function snapshot(st) {
     kinds: st.kinds || [],
     speakers: st.speakers || [],
     italics: st.italics || [],
+    styleColors: st.styleColors || [],
     cues: st.cues,
     tr: st.tr,
     done: st.done,
@@ -265,6 +270,9 @@ function snapshot(st) {
     gstat: st.gstat || null,
     rawCount: st.rawCount,
     page: st.srcPage || '',
+    syncDelay: Number.isFinite(st.syncDelay) ? st.syncDelay : null,
+    syncSeriesKey: st.syncSeriesKey || '',
+    syncEpisodeId: st.syncEpisodeId || '',
     log: st.log || [],
     cands: candSummary(st),
     styles: styleSummary(st)

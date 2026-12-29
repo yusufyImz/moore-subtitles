@@ -234,15 +234,20 @@ function refreshGemInfo(g) {
     keyMask: maskGemKey(ng.key),
     dailyOut: (g && g.dailyOut) || (activeOut ? ng.model : ''),
     coolingSec: coolMs > 0 ? Math.ceil(coolMs / 1000) : 0,
-    keys: ng.keys.map((k) => ({
-      id: k.id,
-      label: k.label,
-      mask: maskGemKey(k.key),
-      bad: !!k.bad,
-      n: k.models.length,
-      dailyOut: !!(ng.model && gemDailyOut(d, ng.model, k.id)),
-      cooling: !!(ng.model && (gemBusyNow(ng.model, k.id) || isGemCooling(ng.model, k.id)))
-    }))
+    keys: ng.keys.map((k) => {
+      const until = ng.model ? gemCoolingUntil(ng.model, k.id) : 0;
+      const coolingSec = until > Date.now() ? Math.ceil((until - Date.now()) / 1000) : 0;
+      return {
+        id: k.id,
+        label: k.label,
+        mask: maskGemKey(k.key),
+        bad: !!k.bad,
+        n: k.models.length,
+        dailyOut: !!(ng.model && gemDailyOut(d, ng.model, k.id)),
+        cooling: coolingSec > 0,
+        coolingSec
+      };
+    })
   };
 }
 
@@ -419,6 +424,14 @@ function isGemCooling(model, keyId) {
 function gemHasHealthyModel(g) {
   if (!g || g.paused || !g.key || g.bad || !g.model) return false;
   return !!pickGemCandidate(g, gemDailyCache, true);
+}
+
+function gemCoolingUntil(model, keyId) {
+  const slots = [slotKey(model, keyId), slotKey(model, '')];
+  return Math.max(0, ...slots.flatMap((slot) => [
+    (gemRates.get(slot) && gemRates.get(slot).cooldownUntil) || 0,
+    gemBusy.get(slot) || 0
+  ]));
 }
 
 function logGemRateOnce(tabId, key, msg) {
@@ -687,6 +700,7 @@ async function gemPostAdaptive(g, system, userText, temp, schema, wantThink, tim
     if (e && typeof e === 'object') {
       if (!e.model) e.model = model;
       if (!e.keyId) e.keyId = keyId;
+      if (e.status === 429) usageRate429(e.model, e.keyId);
     }
     throw e;
   }

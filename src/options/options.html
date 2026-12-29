@@ -5,8 +5,10 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
   <meta name="color-scheme" content="dark light" />
   <title>Moore Subtitles · Ayarlar</title>
+  <link rel="stylesheet" href="../ui/tokens.css" />
   <link rel="stylesheet" href="../popup/popup.css" />
   <link rel="stylesheet" href="options.css" />
+  <link rel="stylesheet" href="../ui/components.css" />
 </head>
 <body class="full options">
   <header class="top">
@@ -33,13 +35,29 @@
           <div class="brand-sub">Gelişmiş ayarlar ve çoklu anahtar havuzu</div>
         </div>
       </div>
-      <div class="hdr-right"><span id="gemBadge" class="badge" role="status" aria-live="polite">Hazır</span></div>
+      <div class="hdr-right">
+        <span id="gemBadge" class="badge" role="status" aria-live="polite">Hazır</span>
+        <button id="btnContrast" type="button" class="icon ui-contrast-toggle" aria-pressed="false" aria-label="Yüksek kontrastı aç" title="Yüksek kontrast">
+          <svg class="ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18Z"/></svg>
+        </button>
+      </div>
     </div>
   </header>
 
-  <main>
+  <div id="optionsToast" class="ui-toast" role="status" aria-live="polite" aria-atomic="true"></div>
+  <main class="options-shell">
+    <nav class="options-nav" aria-label="Ayar bölümleri">
+      <a href="#sectionGeneral">Genel</a>
+      <a href="#sectionApi">API &amp; Kota</a>
+      <a href="#sectionSeries">Dizi Sözlükleri &amp; Karakter İsimleri</a>
+      <a href="#sectionCache">Önbellek Yönetimi</a>
+      <a href="#sectionVocab">Kelime Defteri &amp; Anki</a>
+      <a href="#sectionOffline">Offline OPUS-MT</a>
+      <a href="#sectionBackup">Yedekle / Geri Yükle</a>
+    </nav>
+    <div class="options-content">
     <!-- ============ GEMINI ============ -->
-    <section class="card" aria-labelledby="hGemini">
+    <section id="sectionApi" class="card" aria-labelledby="hGemini">
       <h2 id="hGemini">
         <svg class="ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2L14.8 9.2L22 12L14.8 14.8L12 22L9.2 14.8L2 12L9.2 9.2Z"/></svg>
         Gemini <span class="tag">en çok 12 anahtar</span>
@@ -106,8 +124,9 @@
       </div>
     </section>
 
+    <div id="sectionGeneral" class="options-group">
     <!-- ============ ÇEVİRİ ============ -->
-    <section class="card" aria-labelledby="hTranslate">
+    <section id="sectionTranslate" class="card" aria-labelledby="hTranslate">
       <h2 id="hTranslate">
         <svg class="ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg>
         Çeviri
@@ -161,11 +180,19 @@
     </section>
 
     <!-- ============ GÖRÜNÜM ============ -->
-    <section class="card" aria-labelledby="hLook">
+    <section id="sectionLook" class="card" aria-labelledby="hLook">
       <h2 id="hLook">
         <svg class="ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg>
         Görünüm ve çift satır stili
       </h2>
+      <div class="field">
+        <span class="lbl">Hazır görünüm presetleri</span>
+        <div class="grid" id="stylePresetButtons" role="group" aria-label="Altyazı presetleri">
+          <button type="button" data-style-preset="cinema" class="on">Sinema</button>
+          <button type="button" data-style-preset="minimal">Minimal</button>
+          <button type="button" data-style-preset="contrast">Yüksek Kontrast</button>
+        </div>
+      </div>
       <div class="range">
         <label class="lbl" for="rngFont">Yazı boyutu <output id="outFont" for="rngFont"></output></label>
         <input id="rngFont" type="range" min="0.5" max="2.5" step="0.1" data-key="fontScale" data-out="outFont" data-fmt="pct" />
@@ -177,6 +204,20 @@
       <div class="range">
         <label class="lbl" for="rngBg">Arka plan koyuluğu <output id="outBg" for="rngBg"></output></label>
         <input id="rngBg" type="range" min="0" max="0.95" step="0.05" data-key="bgOpacity" data-out="outBg" data-fmt="pct" />
+      </div>
+      <div class="range">
+        <label class="lbl" for="rngBackdrop">Arka plan bulanıklığı <output id="outBackdrop" for="rngBackdrop"></output></label>
+        <input id="rngBackdrop" type="range" min="0" max="12" step="1" data-key="backdropBlur" data-out="outBackdrop" data-fmt="px" />
+      </div>
+      <div class="settings">
+        <div class="setting">
+          <div class="setting-txt"><b id="oOutline">Kontur</b><small>Okunabilirliği artırmak için ince siyah kontur uygula</small></div>
+          <button type="button" class="sw" role="switch" aria-checked="false" aria-labelledby="oOutline" data-key="outline"></button>
+        </div>
+        <div class="setting">
+          <div class="setting-txt"><b id="oWordPause">Kelime kartında duraklat</b><small>Kelime kartı açıkken videoyu isteğe bağlı duraklatır</small></div>
+          <button type="button" class="sw" role="switch" aria-checked="false" aria-labelledby="oWordPause" data-key="wordPause"></button>
+        </div>
       </div>
       <div class="range">
         <label class="lbl" for="rngDelay">Senkron <output id="outDelay" for="rngDelay"></output></label>
@@ -220,13 +261,15 @@
       </div>
     </section>
 
+    </div>
+
     <!-- ============ SÖZLÜK ============ -->
-    <section class="card" aria-labelledby="hGlossary">
+    <section id="sectionSeries" class="card" aria-labelledby="hGlossary">
       <h2 id="hGlossary">
         <svg class="ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
         Genel sözlük
       </h2>
-      <p class="hint">Her satıra bir kural yazın, örneğin <code>Soul Society = Ruh Topluluğu</code>. Seriye özel sözlük menünün "Sözlük" sekmesindedir.</p>
+      <p class="hint">Her satıra bir kural yazın, örneğin <code>Soul Society = Ruh Topluluğu</code>. Seri bazlı karakter ve terim kuralları ayrı araçta yönetilir.</p>
       <label class="lbl" for="glossaryInput">Bütün seriler için kurallar</label>
       <textarea id="glossaryInput" rows="6" placeholder="Soul Society = Ruh Topluluğu&#10;Luffy = erkek, sen"></textarea>
       <div class="row">
@@ -234,12 +277,13 @@
           <svg class="ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
           <span class="btn-lbl">Sözlüğü kaydet</span>
         </button>
+        <button id="btnOpenGlossary" type="button">Seri sözlüğünü aç</button>
       </div>
       <div id="glossaryMsg" class="msg" role="status" aria-live="polite"></div>
     </section>
 
     <!-- ============ İNTERNETSİZ ============ -->
-    <section class="card" aria-labelledby="hOffline">
+    <section id="sectionOffline" class="card" aria-labelledby="hOffline">
       <h2 id="hOffline">
         <svg class="ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/></svg>
         İnternetsiz çeviri <span class="tag">deneysel</span>
@@ -265,7 +309,7 @@
     </section>
 
     <!-- ============ ÖNBELLEK ============ -->
-    <section class="card" aria-labelledby="hCache">
+    <section id="sectionCache" class="card" aria-labelledby="hCache">
       <h2 id="hCache">
         <svg class="ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8v13H3V8"/><path d="M1 3h22v5H1Z"/><path d="M10 12h4"/></svg>
         Önbellek ve defter
@@ -279,6 +323,17 @@
       </div>
       <div id="cacheMsg" class="msg" role="status" aria-live="polite"></div>
     </section>
+    <section id="sectionVocab" class="card" aria-labelledby="hVocabTools">
+      <h2 id="hVocabTools">Kelime Defteri &amp; Anki</h2>
+      <p class="hint">Kelime arama, silme ve Anki CSV dışa aktarım araçlarını açın.</p>
+      <button id="btnOpenVocab" type="button">Kelime defterini aç</button>
+    </section>
+    <section id="sectionBackup" class="card" aria-labelledby="hBackupTools">
+      <h2 id="hBackupTools">Yedekle / Geri Yükle</h2>
+      <p class="hint">Profil yedeği ve önbellek işlemleri ayrı pencerede açılır. API anahtarları yedeğe dahil edilmez.</p>
+      <button id="btnOpenBackup" type="button">Yedekleme araçlarını aç</button>
+    </section>
+    </div>
   </main>
 
   <script src="../core/settings.js"></script>

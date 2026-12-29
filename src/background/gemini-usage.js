@@ -7,6 +7,7 @@
 
 const USAGE_KEY = 'gemUsage';
 const USAGE_EPS = 5; // ortalama için son bölüm sayısı
+const USAGE_HISTORY_DAYS = 14;
 let usageMem = null;
 let usageSaveT = 0;
 
@@ -25,6 +26,17 @@ async function loadUsage() {
     usageMem = u && typeof u === 'object' ? u : {};
     if (!usageMem.models || typeof usageMem.models !== 'object') usageMem.models = {};
     if (!Array.isArray(usageMem.eps)) usageMem.eps = [];
+    if (!Array.isArray(usageMem.history)) usageMem.history = [];
+    const savedStats = usageMem.keyStats && typeof usageMem.keyStats === 'object' ? Object.entries(usageMem.keyStats) : [];
+    usageMem.keyStats = {};
+    for (const [keyId, raw] of savedStats.slice(-24)) {
+      if (!keyId || keyId === '__proto__' || keyId === 'prototype' || keyId === 'constructor' || !raw || typeof raw !== 'object') continue;
+      usageMem.keyStats[keyId.slice(0, 100)] = {
+        n: Math.max(0, Math.floor(Number(raw.n) || 0)),
+        lastAt: Math.max(0, Number(raw.lastAt) || 0),
+        model: String(raw.model || '').slice(0, 80)
+      };
+    }
   }
   const day = pacificDay();
   if (usageMem.day !== day) {
@@ -34,6 +46,7 @@ async function loadUsage() {
     usageMem.day = day;
     usageMem.models = models;
   }
+  usageMem.history = usageMem.history.filter((x) => x && /^\d{4}-\d{2}-\d{2}$/.test(x.day)).slice(-USAGE_HISTORY_DAYS);
   return usageMem;
 }
 
@@ -51,6 +64,16 @@ function usageModel(u, model) {
   return u.models[k];
 }
 
+function dailyUsage(u) {
+  let row = u.history.find((x) => x.day === u.day);
+  if (!row) {
+    row = { day: u.day, n: 0, inTok: 0, outTok: 0, thinkTok: 0 };
+    u.history.push(row);
+    u.history = u.history.slice(-USAGE_HISTORY_DAYS);
+  }
+  return row;
+}
+
 function addMetaTokens(m, meta) {
   if (!meta || typeof meta !== 'object') return;
   const p = Number(meta.promptTokenCount) || 0;
@@ -61,12 +84,22 @@ function addMetaTokens(m, meta) {
   if (t > 0) m.thinkTok = (m.thinkTok || 0) + t;
 }
 
+function addDailyTokens(row, meta) {
+  if (!meta || typeof meta !== 'object') return;
+  row.inTok += Number(meta.promptTokenCount) || 0;
+  row.outTok += Number(meta.candidatesTokenCount) || 0;
+  row.thinkTok += Number(meta.thoughtsTokenCount) || 0;
+}
+
 // Gemini'ye ulaşan başarılı istek ve (varsa) usageMetadata token sayacı
 async function usageCount(model, meta) {
   const u = await loadUsage();
   const m = usageModel(u, model);
   m.n++;
   addMetaTokens(m, meta);
+  const day = dailyUsage(u);
+  day.n++;
+  addDailyTokens(day, meta);
   saveUsageSoon();
 }
 
@@ -74,6 +107,22 @@ async function usageTokens(model, meta) {
   if (!meta || typeof meta !== 'object') return;
   const u = await loadUsage();
   addMetaTokens(usageModel(u, model), meta);
+  addDailyTokens(dailyUsage(u), meta);
+  saveUsageSoon();
+}
+
+async function usageRate429(model, keyId) {
+  if (!keyId) return;
+  const u = await loadUsage();
+  const id = String(keyId).slice(0, 100);
+  if (id === '__proto__' || id === 'prototype' || id === 'constructor') return;
+  const stat = u.keyStats[id] || { n: 0 };
+  stat.n = Math.max(0, Math.floor(Number(stat.n) || 0)) + 1;
+  stat.lastAt = Date.now();
+  stat.model = String(model || '').slice(0, 80);
+  u.keyStats[id] = stat;
+  const ids = Object.keys(u.keyStats);
+  for (const oldId of ids.slice(0, Math.max(0, ids.length - 24))) delete u.keyStats[oldId];
   saveUsageSoon();
 }
 
@@ -113,9 +162,16 @@ async function usageSummary(model) {
     day: u.day, model, n: m.n || 0, limit: m.limit || 0, full: !!m.full, perEp,
     inTok: m.inTok || 0, outTok: m.outTok || 0, thinkTok: m.thinkTok || 0,
     epsLeft: m.full ? 0 : (left != null && perEp ? Math.floor(left / perEp) : null),
-    others
+    others,
+    history: u.history.map((x) => ({ day: x.day, n: x.n || 0, inTok: x.inTok || 0, outTok: x.outTok || 0, thinkTok: x.thinkTok || 0 })),
+    keyStats: Object.entries(u.keyStats).map(([keyId, stat]) => ({
+      keyId, rate429: stat.n || 0, last429At: stat.lastAt || 0, model: stat.model || ''
+    }))
   };
 }
 
 // Sınamalar için: bellekteki sayacı sıfırla
-function resetUsageMem() { usageMem = null; }
+function resetUsageMem() {
+  usageMem = null;
+  if (usageSaveT) { clearTimeout(usageSaveT); usageSaveT = 0; }
+}

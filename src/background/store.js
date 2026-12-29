@@ -11,7 +11,11 @@ const WORD_CACHE_MAX = 200;
 const PREF_LANG_MAX = 12;
 const IMPORT_LINE_MAX = 2000;          // yedekteki tek çeviri satırı
 const IMPORT_SERIES_MAX = 200;         // yedekten gelen seri sözlüğü sayısı
+const PROFILE_BACKUP_MAX_BYTES = 30 * 1024 * 1024;
 const SERIES_KEY_MAX = 120;
+const SYNC_SERIES_MAX = 100;
+const SYNC_EPISODE_MAX = 500;
+const SYNC_DELAY_LIMIT = 15;
 
 // Tek anahtar okur; hata ya da yanlış türde değer → varsayılan
 async function readLocal(key, isValid, fallback) {
@@ -138,7 +142,11 @@ async function migrateSettings() {
 
 // ---- önbellek: c:<anahtar> + cidx (en yeni sonda) ----
 async function cacheGet(key) {
-  return readLocal('c:' + key, (v) => v != null, null);
+  const value = await readLocal('c:' + key, (v) => v != null, null);
+  if (value == null) CACHE_USAGE.misses++;
+  else CACHE_USAGE.hits++;
+  invalidateCacheStats();
+  return value;
 }
 
 // Dizine anahtarı en sona ekler; sınırı aşanları düşürülecekler olarak verir
@@ -150,6 +158,7 @@ function pushCacheIndex(idx, keys, max) {
 }
 
 let cacheStatsMemo = { at: 0, val: null };
+const CACHE_USAGE = { hits: 0, misses: 0 };
 const CACHE_STATS_TTL_MS = 10000;
 function invalidateCacheStats() { cacheStatsMemo = { at: 0, val: null }; }
 
@@ -163,17 +172,18 @@ async function cacheSet(key, tr) {
       await chrome.storage.local.set({ ['c:' + key]: tr, cidx: idx });
       if (drop.length) await chrome.storage.local.remove(drop.map((k) => 'c:' + k));
     });
-  } catch (e) {}
+    return true;
+  } catch (e) { return false; }
 }
 
 // Yarım kayıt: önbellekte zaten olan satırlar korunur (tam kaydı yarımla ezmez)
 async function cacheMerge(key, tr) {
-  if (!key || !Array.isArray(tr)) return;
+  if (!key || !Array.isArray(tr)) return false;
   try {
-    const old = await cacheGet(key);
+    const old = await readLocal('c:' + key, (v) => v != null, null);
     const merged = Array.isArray(old) && old.length === tr.length ? tr.map((t, i) => t || old[i] || null) : tr;
-    await cacheSet(key, merged);
-  } catch (e) {}
+    return await cacheSet(key, merged);
+  } catch (e) { return false; }
 }
 
 async function getCacheStats() {
@@ -187,14 +197,19 @@ async function getCacheStats() {
     if (Array.isArray(r.cidx) && typeof chrome.storage.local.getBytesInUse === 'function') {
       const keys = r.cidx.map((k) => 'c:' + k);
       const bytes = keys.length ? await chrome.storage.local.getBytesInUse(keys) : 0;
-      return memo({ count: r.cidx.length, bytes });
+      return memo(Object.assign({ count: r.cidx.length, bytes }, cacheUsageStats()));
     }
   } catch (e) {}
   try {
     const all = await chrome.storage.local.get(null);
     const entries = Object.entries(all || {}).filter(([k]) => k.startsWith('c:'));
-    return memo({ count: entries.length, bytes: entries.reduce((a, [, v]) => a + JSON.stringify(v).length, 0) });
-  } catch (e) { return { count: 0, bytes: 0 }; }
+    return memo(Object.assign({ count: entries.length, bytes: entries.reduce((a, [, v]) => a + JSON.stringify(v).length, 0) }, cacheUsageStats()));
+  } catch (e) { return Object.assign({ count: 0, bytes: 0 }, cacheUsageStats()); }
+}
+
+function cacheUsageStats() {
+  const total = CACHE_USAGE.hits + CACHE_USAGE.misses;
+  return { hits: CACHE_USAGE.hits, misses: CACHE_USAGE.misses, hitRate: total ? CACHE_USAGE.hits / total : null };
 }
 
 async function clearCache() {
@@ -247,6 +262,147 @@ async function getEffectiveGlossary(tabId) {
   const seriesG = isStr(map[sk]) ? map[sk] : '';
   const honor = (await honorificsKept(sk)) ? '' : HONORIFIC_DROP_RULE;
   return [globalG, seriesG, honor].filter(Boolean).join('\n');
+}
+
+function boundedSyncDelay(value) {
+  if (value == null || value === '' || typeof value === 'boolean') return null;
+  const n = Number(value);
+  if (!Number.isFinite(n)) return null;
+  return Math.round(Math.max(-SYNC_DELAY_LIMIT, Math.min(SYNC_DELAY_LIMIT, n)) * 10) / 10;
+}
+
+function normalizeSyncMemory(raw) {
+  const source = isObj(raw) ? raw : {};
+  const series = {};
+  const episodes = {};
+  for (const [key, value] of Object.entries(isObj(source.series) ? source.series : {})) {
+    const cleanKey = String(key).trim().slice(0, SERIES_KEY_MAX);
+    const delay = boundedSyncDelay(value);
+    if (cleanKey && delay != null && !isUnsafeKey(cleanKey)) series[cleanKey] = delay;
+  }
+  for (const [rawSeries, rawEpisodes] of Object.entries(isObj(source.episodes) ? source.episodes : {})) {
+    const seriesKey = String(rawSeries).trim().slice(0, SERIES_KEY_MAX);
+    if (!seriesKey || isUnsafeKey(seriesKey) || !isObj(rawEpisodes)) continue;
+    const kept = {};
+    for (const [episodeId, value] of Object.entries(rawEpisodes)) {
+      const delay = boundedSyncDelay(value);
+      if (/^[A-Z0-9]{5,24}$/.test(episodeId) && delay != null) kept[episodeId] = delay;
+    }
+    if (Object.keys(kept).length) episodes[seriesKey] = kept;
+  }
+  return { series, episodes };
+}
+
+function boundedSyncMemory(raw) {
+  const normalized = normalizeSyncMemory(raw);
+  const series = Object.fromEntries(Object.entries(normalized.series).slice(-SYNC_SERIES_MAX));
+  const episodes = {};
+  let remaining = SYNC_EPISODE_MAX;
+  for (const [sk, values] of Object.entries(normalized.episodes).reverse()) {
+    const kept = Object.entries(values).slice(-remaining);
+    if (kept.length) episodes[sk] = Object.fromEntries(kept);
+    remaining -= kept.length;
+    if (remaining <= 0) break;
+  }
+  return { series, episodes };
+}
+
+async function episodeSyncContext(tabId, pageUrl) {
+  if (tabId == null) return { seriesKey: '', episodeId: '' };
+  const st = tabs.get(tabId);
+  const title = await seriesTitle(tabId);
+  return {
+    seriesKey: extractSeriesKey(title),
+    episodeId: watchIdOf(pageUrl) || watchIdOf(st && st.pageUrl) || ''
+  };
+}
+
+async function effectiveEpisodeSync(tabId, pageUrl) {
+  const context = await episodeSyncContext(tabId, pageUrl);
+  let baseDelay = 0;
+  try {
+    const r = await chrome.storage.local.get('settings');
+    baseDelay = boundedSyncDelay(crtrMergeSettings(r.settings).delay) || 0;
+  } catch (e) {}
+  const memory = normalizeSyncMemory(await readLocal('syncOffsets', isObj, {}));
+  const episodeValues = memory.episodes[context.seriesKey];
+  if (context.episodeId && episodeValues && Object.prototype.hasOwnProperty.call(episodeValues, context.episodeId)) {
+    return Object.assign(context, { delay: episodeValues[context.episodeId], source: 'episode' });
+  }
+  if (Object.prototype.hasOwnProperty.call(memory.series, context.seriesKey)) {
+    return Object.assign(context, { delay: memory.series[context.seriesKey], source: 'series' });
+  }
+  return Object.assign(context, { delay: baseDelay, source: 'settings' });
+}
+
+async function setEpisodeSync(tabId, value, expectedSeries, expectedEpisode) {
+  const delay = boundedSyncDelay(value);
+  if (delay == null) return { ok: false, error: 'Senkron değeri geçersiz' };
+  const context = await episodeSyncContext(tabId);
+  if (!context.seriesKey || !context.episodeId) return { ok: false, error: 'Aktif bölüm kimliği bulunamadı' };
+  if ((expectedSeries && expectedSeries !== context.seriesKey) || (expectedEpisode && expectedEpisode !== context.episodeId)) {
+    return { ok: false, error: 'Bölüm değişti; senkron ayarı uygulanmadı' };
+  }
+  await updateLocal('syncOffsets', (cur) => {
+    const memory = normalizeSyncMemory(cur);
+    const series = Object.assign({}, memory.series);
+    const episodes = Object.assign({}, memory.episodes);
+    const values = Object.assign({}, episodes[context.seriesKey] || {});
+    delete values[context.episodeId];
+    values[context.episodeId] = delay;
+    delete episodes[context.seriesKey];
+    episodes[context.seriesKey] = values;
+    const episodeEntries = Object.entries(episodes);
+    let remaining = SYNC_EPISODE_MAX;
+    const compact = {};
+    for (const [sk, entries] of episodeEntries.reverse()) {
+      const kept = Object.entries(entries).slice(-remaining);
+      if (kept.length) compact[sk] = Object.fromEntries(kept);
+      remaining -= kept.length;
+      if (remaining <= 0) break;
+    }
+    return { series, episodes: compact };
+  });
+  const st = tabs.get(tabId);
+  if (st) {
+    st.syncDelay = delay;
+    st.syncSeriesKey = context.seriesKey;
+    st.syncEpisodeId = context.episodeId;
+    sendReset(tabId, st);
+    scheduleSaveTab(tabId, true);
+    log(tabId, 'Bölüm senkronu kaydedildi: ' + delay.toFixed(1) + ' sn');
+  }
+  return { ok: true, seriesKey: context.seriesKey, episodeId: context.episodeId, delay };
+}
+
+async function applySeriesSync(tabId) {
+  const context = await episodeSyncContext(tabId);
+  const st = tabs.get(tabId);
+  if (!st || !context.seriesKey || !context.episodeId) return { ok: false, error: 'Aktif bölüm bulunamadı' };
+  const delay = boundedSyncDelay(Number.isFinite(st.syncDelay) ? st.syncDelay : (await effectiveEpisodeSync(tabId)).delay);
+  if (delay == null) return { ok: false, error: 'Bölüm senkronu henüz hazır değil' };
+  await updateLocal('syncOffsets', (cur) => {
+    const memory = normalizeSyncMemory(cur);
+    const series = Object.assign({}, memory.series);
+    const episodes = Object.assign({}, memory.episodes);
+    delete episodes[context.seriesKey];
+    delete series[context.seriesKey];
+    series[context.seriesKey] = delay;
+    const keys = Object.keys(series);
+    for (const key of keys.slice(0, Math.max(0, keys.length - SYNC_SERIES_MAX))) delete series[key];
+    return { series, episodes };
+  });
+  st.syncDelay = delay;
+  st.syncSeriesKey = context.seriesKey;
+  st.syncEpisodeId = context.episodeId;
+  for (const [id, other] of tabs) {
+    if (!other || other.syncSeriesKey !== context.seriesKey) continue;
+    other.syncDelay = delay;
+    sendReset(id, other);
+    scheduleSaveTab(id, true);
+  }
+  log(tabId, 'Senkron tüm seriye uygulandı: ' + delay.toFixed(1) + ' sn');
+  return { ok: true, seriesKey: context.seriesKey, delay };
 }
 
 async function setGlossary(tabId, globalText, seriesKey, seriesText) {
@@ -309,24 +465,67 @@ async function saveSeriesMem(sk, sig, pairs) {
 function getSeriesNames() { return readLocal('seriesNames', isObj, {}); }
 
 // ---- yedek ----
-async function exportCacheBackup() {
-  try {
-    const all = await chrome.storage.local.get(null);
-    const entries = {};
-    for (const [k, v] of Object.entries(all || {})) if (k.startsWith('c:') && Array.isArray(v)) entries[k] = v;
-    return {
-      version: 1,
-      exportedAt: new Date().toISOString(),
-      glossary: isStr(all.glossary) ? all.glossary : '',
-      seriesGlossaries: isObj(all.seriesGlossaries) ? all.seriesGlossaries : {},
-      prefLang: isStr(all.prefLang) ? all.prefLang : 'auto',
-      vocab: Array.isArray(all.vocab) ? all.vocab : [],
-      cidx: Array.isArray(all.cidx) ? all.cidx : [],
-      entries
-    };
-  } catch (e) {
-    return { version: 1, exportedAt: new Date().toISOString(), entries: {} };
+function cleanProfileSettings(raw) {
+  const clean = {};
+  if (!isObj(raw)) return clean;
+  for (const key of Object.keys(CRTR_DEFAULTS)) {
+    const value = raw[key];
+    const expected = CRTR_DEFAULTS[key];
+    if (typeof expected === 'boolean' && typeof value === 'boolean') clean[key] = value;
+    else if (typeof expected === 'number' && typeof value === 'number' && Number.isFinite(value)) clean[key] = value;
+    else if (typeof expected === 'string' && typeof value === 'string' && !/[\u0000-\u001f]/.test(value)) clean[key] = value.slice(0, 64);
   }
+  return clean;
+}
+
+function cleanProfileGemPrefs(raw) {
+  if (!isObj(raw)) return {};
+  const out = {};
+  for (const key of ['think', 'autoGlossary', 'quotaSaver', 'paused']) {
+    if (typeof raw[key] === 'boolean') out[key] = raw[key];
+  }
+  for (const key of ['model', 'modelOrder']) {
+    if (typeof raw[key] === 'string' && !/[\u0000-\u001f]/.test(raw[key])) out[key] = raw[key].slice(0, 80);
+  }
+  return out;
+}
+
+async function exportCacheBackup(includeCache) {
+  const all = await chrome.storage.local.get(null);
+  const entries = {};
+  if (includeCache !== false) {
+    for (const [k, v] of Object.entries(all || {})) if (k.startsWith('c:') && Array.isArray(v)) entries[k] = v;
+  }
+  const offline = all.off && typeof all.off === 'object'
+    ? {
+      mode: ['off', 'backup', 'main'].includes(all.off.mode) ? all.off.mode : 'off',
+      lowPower: all.off.lowPower !== false,
+      variant: ['q8', 'fp32'].includes(all.off.variant) ? all.off.variant : 'q8',
+      opt: ['all', 'disabled'].includes(all.off.opt) ? all.off.opt : 'all',
+      remap: !!all.off.remap
+    }
+    : { mode: 'off', lowPower: true, variant: 'q8', opt: 'all', remap: false };
+  const backup = {
+    version: 2,
+    exportedAt: new Date().toISOString(),
+    apiKeysIncluded: false,
+    settings: cleanProfileSettings(Object.assign({}, CRTR_DEFAULTS, isObj(all.settings) ? all.settings : {})),
+    gemPrefs: Object.assign({ think: true, autoGlossary: true, quotaSaver: false, paused: false, modelOrder: 'balanced' }, cleanProfileGemPrefs(all.gem)),
+    offline,
+    glossary: isStr(all.glossary) ? all.glossary : '',
+    seriesGlossaries: isObj(all.seriesGlossaries) ? all.seriesGlossaries : {},
+    seriesHonorifics: isObj(all.seriesHonorifics) ? all.seriesHonorifics : {},
+    syncOffsets: boundedSyncMemory(all.syncOffsets),
+    prefLang: isStr(all.prefLang) ? all.prefLang : 'auto',
+    vocab: Array.isArray(all.vocab) ? all.vocab : [],
+    entries
+  };
+  if (includeCache !== false) backup.cidx = Array.isArray(all.cidx) ? all.cidx : [];
+  const encoded = new TextEncoder().encode(JSON.stringify(backup, null, 2));
+  if (encoded.byteLength > PROFILE_BACKUP_MAX_BYTES) {
+    return { ok: false, error: 'Yedek 30 MB sınırını aşıyor. Önbelleği çıkartıp yeniden deneyin.' };
+  }
+  return backup;
 }
 
 // Yedekteki önbellek kayıtları: en yeni CACHE_MAX tanesi (yedeğin dizinine göre, yoksa yazılış sırası),
@@ -368,22 +567,93 @@ function mergeVocab(current, incoming) {
 }
 
 async function importCacheBackup(backup) {
-  if (!isObj(backup) || !isObj(backup.entries)) return { ok: false, error: 'Geçersiz yedek dosyası' };
+  if (!isObj(backup) || (backup.version !== 2 && !isObj(backup.entries))) return { ok: false, error: 'Geçersiz yedek dosyası' };
   invalidateCacheStats();
-  const { updates, keys } = backupCacheEntries(backup.entries, backup.cidx);
+  const { updates, keys } = backupCacheEntries(isObj(backup.entries) ? backup.entries : {}, backup.cidx);
+  const fullProfile = backup.version === 2;
   try {
     await queueLocal(async () => {
-      const r = await chrome.storage.local.get(['cidx', 'seriesGlossaries', 'vocab']);
+      const r = await chrome.storage.local.get(['cidx', 'seriesGlossaries', 'seriesHonorifics', 'syncOffsets', 'vocab', 'settings', 'gem']);
       const { idx, drop } = pushCacheIndex(Array.isArray(r.cidx) ? r.cidx : [], keys, Math.max(CACHE_MAX, CACHE_IMPORT_MAX));
       const out = Object.assign({}, updates, { cidx: idx });
-      if (isStr(backup.glossary) && backup.glossary.trim()) out.glossary = backup.glossary.trim().slice(0, GLOSSARY_TEXT_MAX);
-      if (isStr(backup.prefLang) && backup.prefLang.trim()) out.prefLang = backup.prefLang.trim().slice(0, PREF_LANG_MAX);
-      if (isObj(backup.seriesGlossaries)) out.seriesGlossaries = mergeSeriesGlossaries(r.seriesGlossaries, backup.seriesGlossaries);
-      if (Array.isArray(backup.vocab) && backup.vocab.length) out.vocab = mergeVocab(r.vocab, backup.vocab);
+      if (isStr(backup.glossary)) out.glossary = backup.glossary.trim().slice(0, GLOSSARY_TEXT_MAX);
+      else if (fullProfile) out.glossary = '';
+      if (isStr(backup.prefLang)) out.prefLang = backup.prefLang.trim().slice(0, PREF_LANG_MAX);
+      else if (fullProfile) out.prefLang = 'auto';
+      if (isObj(backup.seriesGlossaries)) {
+        out.seriesGlossaries = mergeSeriesGlossaries(fullProfile ? {} : r.seriesGlossaries, backup.seriesGlossaries);
+      } else if (fullProfile) out.seriesGlossaries = {};
+      if (isObj(backup.seriesHonorifics)) {
+        const merged = fullProfile ? {} : Object.assign({}, isObj(r.seriesHonorifics) ? r.seriesHonorifics : {});
+        for (const [rawKey, value] of Object.entries(backup.seriesHonorifics).slice(0, IMPORT_SERIES_MAX)) {
+          const sk = String(rawKey).trim().slice(0, SERIES_KEY_MAX);
+          if (sk && !isUnsafeKey(sk) && value === false) merged[sk] = false;
+          else if (sk && value === true) delete merged[sk];
+        }
+        out.seriesHonorifics = merged;
+      } else if (fullProfile) out.seriesHonorifics = {};
+      if (isObj(backup.syncOffsets)) {
+        const incoming = boundedSyncMemory(backup.syncOffsets);
+        if (fullProfile) out.syncOffsets = incoming;
+        else {
+          const current = boundedSyncMemory(r.syncOffsets);
+          const series = Object.assign({}, current.series, incoming.series);
+          const episodes = Object.assign({}, current.episodes);
+          for (const [sk, values] of Object.entries(incoming.episodes)) episodes[sk] = Object.assign({}, episodes[sk] || {}, values);
+          out.syncOffsets = boundedSyncMemory({ series, episodes });
+        }
+      } else if (fullProfile) out.syncOffsets = { series: {}, episodes: {} };
+      if (Array.isArray(backup.vocab)) out.vocab = mergeVocab(fullProfile ? [] : r.vocab, backup.vocab);
+      else if (fullProfile) out.vocab = [];
+      if (isObj(backup.settings)) {
+        out.settings = fullProfile
+          ? Object.assign({}, CRTR_DEFAULTS, cleanProfileSettings(backup.settings))
+          : Object.assign({}, isObj(r.settings) ? r.settings : {}, cleanProfileSettings(backup.settings));
+      } else if (fullProfile) out.settings = Object.assign({}, CRTR_DEFAULTS);
+      if (isObj(backup.gemPrefs)) {
+        out.gem = Object.assign({}, isObj(r.gem) ? r.gem : {}, cleanProfileGemPrefs(backup.gemPrefs));
+      }
+      if (isObj(backup.offline)) {
+        out.off = {
+          mode: ['off', 'backup', 'main'].includes(backup.offline.mode) ? backup.offline.mode : 'off',
+          lowPower: backup.offline.lowPower !== false,
+          variant: ['q8', 'fp32'].includes(backup.offline.variant) ? backup.offline.variant : 'q8',
+          opt: ['all', 'disabled'].includes(backup.offline.opt) ? backup.offline.opt : 'all',
+          remap: !!backup.offline.remap
+        };
+      } else if (fullProfile) out.off = { mode: 'off', lowPower: true, variant: 'q8', opt: 'all', remap: false };
       await chrome.storage.local.set(out);
       if (drop.length) await chrome.storage.local.remove(drop.map((k) => 'c:' + k));
     });
     return { ok: true, imported: keys.length };
+  } catch (e) {
+    return { ok: false, error: errText(e) };
+  }
+}
+
+async function clearProfileData() {
+  if (typeof resetUsageMem === 'function') resetUsageMem();
+  try {
+    await queueLocal(async () => {
+      const all = await chrome.storage.local.get(null);
+      const remove = Object.keys(all || {}).filter((key) =>
+        key === 'glossary' || key === 'seriesGlossaries' || key === 'seriesHonorifics' ||
+        key === 'syncOffsets' || key === 'prefLang' || key === 'vocab' || key === 'settings' ||
+        key === 'off' || key === 'seriesNames' || key === 'seriesMem' || key === 'gemUsage' ||
+        key === 'cidx' || key.startsWith('c:')
+      );
+      if (remove.length) await chrome.storage.local.remove(remove);
+      if (isObj(all.gem)) {
+        await chrome.storage.local.set({
+          gem: Object.assign({}, all.gem, { think: true, autoGlossary: true, quotaSaver: false, paused: false, modelOrder: 'balanced' })
+        });
+      }
+      return remove.filter((key) => key.startsWith('c:')).length;
+    });
+    invalidateCacheStats();
+    CACHE_USAGE.hits = 0;
+    CACHE_USAGE.misses = 0;
+    return { ok: true };
   } catch (e) {
     return { ok: false, error: errText(e) };
   }
@@ -402,9 +672,11 @@ function cleanVocabEntry(raw) {
     word: word.slice(0, 80),
     tr: tr.slice(0, 160),
     defs: Array.isArray(raw.defs) ? raw.defs.slice(0, 3).map((x) => String(x || '').slice(0, 120)) : [],
-    en: oneLine(raw.en, 240),
-    ctxTr: oneLine(raw.ctxTr, 240),
+    en: oneLine(raw.en, 1000),
+    ctxTr: oneLine(raw.ctxTr, 1000),
     series: String(raw.series || '').trim().slice(0, 80),
+    time: raw.time != null && raw.time !== '' && typeof raw.time !== 'boolean' && Number.isFinite(Number(raw.time)) && Number(raw.time) >= 0
+      ? Math.floor(Number(raw.time)) : null,
     sl: normalizeSrcLang(raw.sl) || 'en',
     addedAt: Number(raw.addedAt) || Date.now()
   };
@@ -448,22 +720,40 @@ function csvCell(v) {
 }
 
 // Anki 2.1.55+ dosya başlıkları: başlık satırı karta dönüşmez
-const ANKI_COLUMNS = ['Kelime', 'Anlam', 'Türler', 'Örnek (Kaynak)', 'Örnek (Türkçe)', 'Seri', 'Dil'];
+const ANKI_COLUMNS = ['Kelime', 'Anlam', 'Türler', 'Örnek (Kaynak)', 'Örnek (Türkçe)', 'Seri', 'Zaman', 'Dil'];
 
-function vocabCsvRow(item) {
+function vocabCsvRow(item, separator) {
+  const cell = separator === '\t' ? tsvCell : csvCell;
   return [item.word, item.tr, Array.isArray(item.defs) ? item.defs.join(' | ') : '',
-    item.en || '', item.ctxTr || '', item.series || '', item.sl || ''].map(csvCell).join(',');
+    item.en || '', item.ctxTr || '', item.series || '', formatVocabTime(item.time), item.sl || ''].map(cell).join(separator);
 }
 
-async function exportVocabCsv() {
+function tsvCell(v) {
+  let t = String(v == null ? '' : v).replace(/[\t\r\n]+/g, ' ').trim();
+  if (/^[=+\-@]/.test(t)) t = "'" + t;
+  return t;
+}
+
+function formatVocabTime(value) {
+  if (value == null || value === '' || typeof value === 'boolean') return '';
+  const seconds = Number(value);
+  if (!Number.isFinite(seconds) || seconds < 0) return '';
+  const n = Math.floor(seconds);
+  return [Math.floor(n / 3600), Math.floor((n % 3600) / 60), n % 60].map((x) => String(x).padStart(2, '0')).join(':');
+}
+
+async function exportVocabCsv(format) {
   const list = await getVocab();
   if (!list.length) return { ok: false, error: 'Kelime defteri boş' };
-  const rows = ['#separator:Comma', '#html:false', '#columns:' + ANKI_COLUMNS.join(',')].concat(list.map(vocabCsvRow));
+  const isTsv = format === 'tsv';
+  const separator = isTsv ? '\t' : ',';
+  const rows = ['#separator:' + (isTsv ? 'Tab' : 'Comma'), '#html:false', '#columns:' + ANKI_COLUMNS.join(separator)]
+    .concat(list.map((v) => vocabCsvRow(v, separator)));
   return {
     ok: true,
     csv: '﻿' + rows.join('\n') + '\n',
     count: list.length,
-    filename: 'moore-kelime-defteri-' + new Date().toISOString().slice(0, 10) + '.csv'
+    filename: 'moore-kelime-defteri-' + new Date().toISOString().slice(0, 10) + (isTsv ? '.tsv' : '.csv')
   };
 }
 
@@ -527,7 +817,11 @@ async function lookupWord(rawWord, opts, tabId) {
     }
   }
   if (!(o.save && o.en)) return res;
-  const saved = await upsertVocabEntry({ word: res.word, tr: res.tr, defs: res.defs, en: o.en, ctxTr: o.ctxTr || '', series: o.series || '', sl: res.sl });
+  const series = tabId != null ? (await seriesTitle(tabId)) || o.series || '' : o.series || '';
+  const saved = await upsertVocabEntry({
+    word: res.word, tr: res.tr, defs: res.defs, en: o.en, ctxTr: o.ctxTr || '',
+    series, time: o.time, sl: res.sl
+  });
   return Object.assign({}, res, { saved: !!saved.ok });
 }
 

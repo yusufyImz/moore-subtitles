@@ -74,7 +74,7 @@ const NativeTrack = (() => {
         trackVideo = v;
         builtGen = null;
       }
-      const d = Sync.settings.delay || 0;
+      const d = Sync.effectiveDelay();
       const dual = !!Sync.settings.dual;
       if (builtGen !== Sync.episode.gen) rebuildCues(d);
       else if (builtDelay !== d) shiftCues(d);

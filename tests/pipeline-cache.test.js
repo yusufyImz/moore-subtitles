@@ -45,6 +45,25 @@ describe('Pipeline optimization, Google URL safety, cache reuse & offline dictio
     assert.equal(diet.after.length, 1);
   });
 
+  it('injects the active series glossary into Gemini instructions and selects prefetch batches near playback', async () => {
+    const env = makeBgEnv();
+    const { ctx, storage } = env;
+    storage.seriesGlossaries = { 'test show': 'Frieren = Frieren\nFern = Fern' };
+
+    const glossary = await ctx.getEffectiveGlossary(1);
+    assert.match(glossary, /Frieren = Frieren/);
+    const prompt = ctx.gemSystemText(ctx.GEM_SYSTEM, glossary);
+    assert.ok(prompt.includes(ctx.GEM_GLOSSARY_HEADER));
+    assert.match(prompt, /Fern = Fern/);
+
+    const batches = [
+      { idx: [0], t1: 30, taken: false },
+      { idx: [1], t1: 90, taken: false },
+      { idx: [2], t1: 150, taken: false }
+    ];
+    assert.equal(ctx.nextBatch(batches, 125).idx[0], 2);
+  });
+
   it('splits first urgent batch to <=12 lines and <=1200 chars, and shrinks oversized batches after MAX_TOKENS', async () => {
     const env = makeBgEnv(async (url, opts) => {
       const body = JSON.parse(opts.body);

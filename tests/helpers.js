@@ -82,7 +82,7 @@ function makeBgEnv(fetchImpl, opts = {}) {
 
   const ctx = {
     console: { log: (...a) => logs.push(a.join(' ')), warn: (...a) => logs.push(a.join(' ')) },
-    setTimeout, clearTimeout, setInterval, clearInterval, crypto: globalThis.crypto,
+    setTimeout, clearTimeout, setInterval, clearInterval, crypto: globalThis.crypto, TextEncoder,
     AbortController, Date, Math, JSON, Object, Array, Map, Set, String, Number, Boolean, RegExp, Error, SyntaxError, Promise, Intl, URL, URLSearchParams, encodeURIComponent, parseInt, parseFloat, isFinite,
     chrome,
     fetch: fetchImpl || (async () => { throw new Error('unexpected fetch'); }),

@@ -3,7 +3,7 @@
 // yalnızca eklentinin kendi sayfalarından (menü, ayar sayfası) kabul edilir.
 'use strict';
 
-const CONTENT_OK = new Set(['capture', 'getState', 'lookupWord', 'note', 'pos', 'prioritizeCue', 'retranslateCue', 'removeVocab', 'saveVocab']);
+const CONTENT_OK = new Set(['capture', 'getState', 'lookupWord', 'note', 'pos', 'prioritizeCue', 'retranslateCue', 'removeVocab', 'saveVocab', 'setEpisodeSync']);
 const PROGRESS_LOG_MAX = 80;
 const POPUP_VOCAB_MAX = 20;
 
@@ -70,14 +70,15 @@ const HANDLERS = {
 
   async getPopupData({ tabId }) {
     const st = stateOf(tabId);
-    const [g, title, seriesMap, vocab, prefLang, glossary, cache] = await Promise.all([
+    const [g, title, seriesMap, vocab, prefLang, glossary, cache, sync] = await Promise.all([
       getGem(),
       tabId != null ? seriesTitle(tabId) : Promise.resolve(''),
       getSeriesGlossaries(),
       getVocab(),
       getPrefLang(),
       getGlossary(),
-      getCacheStats()
+      getCacheStats(),
+      tabId != null ? effectiveEpisodeSync(tabId) : Promise.resolve(null)
     ]);
     refreshGemInfo(g);
     const seriesKey = extractSeriesKey(title);
@@ -103,6 +104,7 @@ const HANDLERS = {
       models: g.models || [],
       glossary,
       cache,
+      sync,
       tabId
     };
   },
@@ -136,24 +138,30 @@ const HANDLERS = {
   exportAss({ tabId, msg }) { return exportAssFor(tabId, msg); },
   exportReport({ tabId }) { return buildEpisodeReport(tabId); },
   async clearCache() { return { ok: true, cleared: await clearCache() }; },
-  async exportCache() { return { ok: true, backup: await exportCacheBackup() }; },
+  clearProfile() { return clearProfileData(); },
+  async exportCache({ msg }) {
+    const backup = await exportCacheBackup(msg.includeCache !== false);
+    return backup && backup.ok === false ? backup : { ok: true, backup };
+  },
   importCache({ msg }) { return importCacheBackup(msg.backup); },
 
   setGlossary({ tabId, msg }) { return setGlossary(tabId, msg.glossary, msg.seriesKey, msg.seriesGlossary); },
   analyzeGlossary({ tabId }) { return analyzeSeriesGlossary(tabId); },
   setSeriesHonorifics({ tabId, msg }) { return setSeriesHonorifics(tabId, msg.seriesKey, msg.keep !== false); },
+  setEpisodeSync({ tabId, msg }) { return setEpisodeSync(tabId, msg.delay, msg.seriesKey, msg.episodeId); },
+  applySeriesSync({ tabId }) { return applySeriesSync(tabId); },
   retryMissing({ tabId }) { return retryMissing(tabId); },
 
   lookupWord({ tabId, msg }) {
     return lookupWord(String(msg.word || ''), {
-      sl: msg.sl, en: msg.en, ctxTr: msg.ctxTr, series: msg.series, save: msg.save !== false
+      sl: msg.sl, en: msg.en, ctxTr: msg.ctxTr, series: msg.series, time: msg.time, save: msg.save !== false
     }, tabId);
   },
   async getVocab() { return { ok: true, vocab: await getVocab() }; },
   saveVocab({ msg }) { return upsertVocabEntry(msg.entry || {}); },
   removeVocab({ msg }) { return removeVocabWord(String(msg.word || '')); },
   async clearVocab() { await clearVocab(); return { ok: true }; },
-  exportVocab() { return exportVocabCsv(); },
+  exportVocab({ msg }) { return exportVocabCsv(msg.format); },
 
   setPrefLang({ tabId, msg }) { return setPrefLang(tabId, String(msg.lang || 'auto')); },
   setKey({ tabId, msg }) { return setKey(tabId, String(msg.key || '').trim()); },
@@ -173,6 +181,7 @@ const HANDLERS = {
   async cycleSource({ tabId }) { if (tabId != null) await cycleSource(tabId); return { ok: true }; },
   async retranslate({ tabId }) { if (tabId != null) await reTranslate(tabId, true); return { ok: true }; },
   retranslateCue({ tabId, msg }) { return retranslateCue(tabId, Number(msg.uIdx), msg.gen); },
+  editCue({ tabId, msg }) { return editCue(tabId, Number(msg.uIdx), msg.tr, msg.gen); },
   prioritizeCue({ tabId, msg, sender, fromExtPage }) {
     if (!fromExtPage) noteVideoFrame(tabId, sender && sender.frameId);
     return prioritizeCue(tabId, Number(msg.uIdx), msg.pos);
