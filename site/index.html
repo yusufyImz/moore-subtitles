@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="dark light" />
+  <title>Moore Subtitles — Crunchyroll için Türkçe Altyazı Eklentisi</title>
+  <meta name="description" content="Crunchyroll'daki bölümleri çoklu Gemini anahtar havuzu, Google Çeviri veya cihaz içi OPUS-MT modeliyle anında Türkçeye çeviren Manifest V3 tarayıcı eklentisi." />
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/icon32.png" />
+  <link rel="icon" type="image/png" sizes="128x128" href="assets/icon128.png" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="nav">
+    <div class="wrap nav-inner">
+      <a class="brand" href="#">
+        <svg width="30" height="30" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="mbTile" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
+              <stop offset="0" stop-color="#272632" />
+              <stop offset="1" stop-color="#0d0d11" />
+            </linearGradient>
+            <linearGradient id="mbAmber" x1="32" y1="14" x2="32" y2="48" gradientUnits="userSpaceOnUse">
+              <stop offset="0" stop-color="#ffa947" />
+              <stop offset="1" stop-color="#e55a12" />
+            </linearGradient>
+          </defs>
+          <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#mbTile)" stroke="rgba(255,255,255,.15)" stroke-width="1.5" />
+          <path d="M16 38V16h6.5L32 27.5 41.5 16H48v22h-6.5V26.2l-7.8 8.8h-3.4l-7.8-8.8V38H16Z" fill="url(#mbAmber)" />
+          <rect x="16" y="42.5" width="32" height="4.2" rx="2.1" fill="url(#mbAmber)" />
+          <rect x="21" y="49" width="22" height="3.2" rx="1.6" fill="#e8e6f0" opacity=".88" />
+        </svg>
+        <span>Moore Subtitles</span>
+        <span class="brand-ver">v1.0.5</span>
+      </a>
+      <nav class="nav-links" aria-label="Sayfa bağlantıları">
+        <a href="#ozellikler">Özellikler</a>
+        <a href="#motorlar">Motorlar</a>
+        <a href="#kurulum">Kurulum</a>
+        <a href="#guvenlik">Gizlilik</a>
+        <a href="#gecmis">Sürümler</a>
+        <a class="nav-cta" href="https://github.com/yusufyImz/Moore-Subtitles/releases/latest">İndir</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="wrap">
+        <div class="eyebrow">
+          <span class="dot-live" aria-hidden="true"></span>
+          <span>Moore Subtitles v1.0.5 · Warm Obsidian &amp; Çoklu Gemini Anahtar Havuzu</span>
+        </div>
+        <h1>Crunchyroll bölümlerini<br /><span>anında Türkçe</span> izle.</h1>
+        <p class="hero-lead">
+          Türkçe altyazısı olmayan bölümleri çoklu Gemini anahtar havuzu, anahtarsız Google Çeviri
+          veya cihaz içinde çalışan deneysel OPUS-MT modeliyle bağlamlı biçimde Türkçeye çevirir.
+        </p>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="https://github.com/yusufyImz/Moore-Subtitles/releases/latest">⬇ v1.0.5 Sürümünü İndir</a>
+          <a class="btn btn-ghost" href="#kurulum">Kurulum Rehberi</a>
+          <a class="btn btn-ghost" href="https://github.com/yusufyImz/Moore-Subtitles">GitHub Deposu</a>
+        </div>
+        <div class="meta-pills">
+          <span>Manifest V3</span>
+          <span>Chrome · Edge · Brave · Android</span>
+          <span>MIT Lisansı</span>
+          <span>Açık Kaynak</span>
+        </div>
+
+        <div class="preview-wrap" aria-label="Etkileşimli altyazı önizlemesi">
+          <div class="preview-screen">
+            <div class="preview-top">
+              <span class="preview-ep">Frieren · B1 · 12:41</span>
+              <span class="preview-status">● Gemini · Hazır (%100)</span>
+            </div>
+            <div class="sub-stack">
+              <div id="previewSong" class="sub-line">
+                <span class="sub-lyric">♪ Karanlığın içinden yeni bir şafak doğuyor ♪</span>
+              </div>
+              <div class="sub-line">
+                <span class="sub-tr sub-speaker sp2" data-color="sp2">Söylediğin şey gerçekten mümkün mü?</span>
+                <span class="sub-en">Is what you're saying really possible?</span>
+              </div>
+              <div class="sub-line">
+                <span class="sub-tr sub-speaker sp3" data-color="sp3">- Elbette, bu yüzden buraya kadar geldik.</span>
+                <span class="sub-en">- Of course, that's why we came all this way.</span>
+              </div>
+            </div>
+          </div>
+          <div class="preview-controls">
+            <div class="toggle-group">
+              <button id="togDual" class="chip on" type="button" aria-pressed="true">Çift altyazı</button>
+              <button id="togSpeaker" class="chip on" type="button" aria-pressed="true">Konuşan renkleri</button>
+              <button id="togSong" class="chip" type="button" aria-pressed="false">Şarkıları gizle</button>
+            </div>
+            <span class="preview-note">Eklentinin gerçek görünüm ayarlarının etkileşimli önizlemesi</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="ozellikler">
+      <div class="wrap">
+        <div class="sec-head">
+          <div class="sec-kicker">Özellikler</div>
+          <h2>Anime izleme deneyimine göre tasarlandı</h2>
+          <p>Bağlam koruyan çeviri, sözlük tutarlılığı, Warm Obsidian arayüz ve hem masaüstünde hem Android'de rahat kullanım.</p>
+        </div>
+        <div class="grid-3">
+          <article class="card">
+            <div class="card-ico" aria-hidden="true">🔑</div>
+            <h3>Çoklu Gemini Anahtar Havuzu</h3>
+            <p>12'ye kadar <code>AQ.…</code> veya <code>AIza…</code> anahtarı alt alta ya da virgülle ekleyin. Bir anahtar kota veya yoğunluk sınırına takıldığında otomatik olarak sağlam anahtara ve modele geçer.</p>
+          </article>
+          <article class="card">
+            <div class="card-ico" aria-hidden="true">🎨</div>
+            <h3>Warm Obsidian Stüdyo Arayüzü</h3>
+            <p>Koyu ve açık sistem temalarına uyumlu hızlı arayüz, canlı durum çubuğu, soğuma geri sayımı ve tam sayfa menü desteği. Telefonlarda büyük dokunma alanlarıyla gelir.</p>
+          </article>
+          <article class="card">
+            <div class="card-ico" aria-hidden="true">📚</div>
+            <h3>Sözlük ve Anki Defteri</h3>
+            <p>Genel ve seri bazlı sözlüklerle karakter adları ve terimler her bölümde tutarlı kalır. Çift altyazıda dokunduğunuz kelimeleri kaydedip Anki uyumlu <code>.csv</code> olarak dışa aktarın.</p>
+          </article>
+          <article class="card">
+            <div class="card-ico" aria-hidden="true">🎬</div>
+            <h3>Çift Altyazı ve Görünüm</h3>
+            <p>Orijinal satırın boyutu, saydamlığı ve rengini ayrı ayrı ayarlayın. Konuşan renkleri, şarkı satırı gizleme, senkron kaydırma (0,5 sn adım) ve yazı tipi seçenekleri hazır.</p>
+          </article>
+          <article class="card">
+            <div class="card-ico" aria-hidden="true">💾</div>
+            <h3>Genişletilmiş Önbellek &amp; Dışa Aktarma</h3>
+            <p>150 bölüme kadar önbellek (200 yedeğe kadar içe aktarma). Çevrilen bölümleri hem <code>.srt</code> hem <code>.ass</code> biçiminde (isteğe bağlı çift dilli) kaydedin.</p>
+          </article>
+          <article class="card">
+            <div class="card-ico" aria-hidden="true">🛡️</div>
+            <h3>Yazım Denetimi ve Yedekleme</h3>
+            <p>Gemini çevirileri Türkçe sözlük ve ek çözümleyiciyle denetlenir. Eksik veya yoğunluk yüzünden Google'a düşen satırlar Gemini uygun olunca arka planda yeniden tamamlanır.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="motorlar">
+      <div class="wrap">
+        <div class="sec-head">
+          <div class="sec-kicker">Çeviri Motorları</div>
+          <h2>İhtiyacına göre üç motor, üç model önceliği</h2>
+          <p>Motor seçimi tek noktadan yönetilir; kota dolsa bile izleme kesintisiz sürer.</p>
+        </div>
+        <div class="grid-3" style="margin-bottom: 22px;">
+          <article class="card">
+            <span class="tag">En yüksek kalite</span>
+            <h3>Gemini (Çoklu Anahtar)</h3>
+            <p>Kendi ücretsiz veya ücretli API anahtarlarınızla. Bağlamlı toplu çeviri, karakter adı ve hitap yönetimi, otomatik seri sözlüğü, <strong>Kota Koruma</strong> modu ve tek tıkla <strong>Duraklat</strong> seçeneği.</p>
+          </article>
+          <article class="card">
+            <span class="tag">Anahtar gerekmez</span>
+            <h3>Google Çeviri</h3>
+            <p>Kurulum gerektirmeden hemen çalışır. Kısa satırlar çevre cümlelerle bağlamlanarak gider; deyim, argo, kekeleme, iki konuşmacı ve anime kalıpları yerleşik kurallarla düzeltilir.</p>
+          </article>
+          <article class="card">
+            <span class="tag">Deneysel · Cihaz içi</span>
+            <h3>İnternetsiz (OPUS-MT)</h3>
+            <p>Modeli (~530 MB) bir kez indirip çeviriyi doğrudan cihazınızda çalıştırın. Kullanılmadan önce örnek cümlelerle doğrulanır; Android'de pil tasarrufu modu tek çekirdekle çalışır.</p>
+          </article>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Model Önceliği</th>
+                <th>Sıralama</th>
+                <th>Ne zaman tercih edilir?</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Dengeli</strong></td>
+                <td>Flash → Gemma → Lite</td>
+                <td>Kalite ve kota arasında en iyi denge (varsayılan).</td>
+              </tr>
+              <tr>
+                <td><strong>Hızlı</strong></td>
+                <td>Flash → Lite → Gemma</td>
+                <td>Düşük gecikme ve hızlı ilk satırlar için.</td>
+              </tr>
+              <tr>
+                <td><strong>Yüksek Kota</strong></td>
+                <td>Gemma → Lite → Flash</td>
+                <td>Günlük ücretsiz istek sayısını en verimli kullanmak için.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="kurulum">
+      <div class="wrap">
+        <div class="sec-head">
+          <div class="sec-kicker">Kurulum</div>
+          <h2>Bir dakikada kur, izlemeye başla</h2>
+          <p>En güncel kurulabilir paketi Releases sayfasından indirin ve tarayıcınıza geliştirici modunda yükleyin.</p>
+        </div>
+        <div class="steps">
+          <article class="card step-card">
+            <h3><span aria-hidden="true">💻</span> Bilgisayar (Chrome, Edge, Brave, Opera)</h3>
+            <ol class="step-list">
+              <li><a href="https://github.com/yusufyImz/Moore-Subtitles/releases/latest"><strong>Moore-Subtitles-v1.0.5.zip</strong></a> dosyasını indirin ve bir klasöre çıkartın.</li>
+              <li>Adres çubuğuna <code>chrome://extensions</code> (Edge'de <code>edge://extensions</code>) yazın.</li>
+              <li>Sağ üstteki <strong>Geliştirici modu</strong> anahtarını açın.</li>
+              <li><strong>Paketlenmemiş öğe yükle</strong> düğmesine basıp çıkardığınız klasörü seçin.</li>
+              <li>Crunchyroll'da bir bölüm açın; eklenti simgesinden Gemini anahtarınızı ekleyin veya Google Çeviri ile hemen izleyin.</li>
+            </ol>
+          </article>
+          <article class="card step-card">
+            <h3><span aria-hidden="true">📱</span> Telefon / Tablet (Android Chromium)</h3>
+            <ol class="step-list">
+              <li><a href="https://github.com/yusufyImz/Moore-Subtitles/releases/latest"><strong>Moore-Subtitles-v1.0.5.zip</strong></a> dosyasını indirin.</li>
+              <li>Eklenti destekleyen bir Chromium tarayıcı açın (ör. Vivaldi, Edge Canary veya Kiwi).</li>
+              <li><strong>Uzantılar</strong> menüsünden <strong>Geliştirici modu</strong>'nu açın.</li>
+              <li><strong>.zip/.crx/.user.js yükle</strong> veya klasörden yükle seçeneğiyle paketi ekleyin.</li>
+              <li>Menü telefonda tam sayfa olarak açılır; alt çubuk ve büyük dokunma alanlarıyla rahatça yönetebilirsiniz.</li>
+            </ol>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="guvenlik">
+      <div class="wrap">
+        <div class="sec-head">
+          <div class="sec-kicker">Gizlilik &amp; Güvenlik</div>
+          <h2>Anahtarların ve verilerin kontrolün altında</h2>
+          <p>Minimum izin ilkesiyle çalışır; hiçbir veri geliştiriciye ya da üçüncü taraf analiz servislerine gönderilmez.</p>
+        </div>
+        <div class="grid-2">
+          <article class="card">
+            <h3>Sınırlı erişim izni</h3>
+            <p><code>&lt;all_urls&gt;</code> izni kullanılmaz. Eklenti yalnızca Crunchyroll, <code>vrv.co</code>, <code>crunchyrollsvc.com</code>, Google Çeviri, Gemini ve Hugging Face adreslerine erişebilir.</p>
+          </article>
+          <article class="card">
+            <h3>API anahtarı güvenliği</h3>
+            <p>Gemini anahtarları yalnızca <code>x-goog-api-key</code> HTTP başlığıyla Google'a gider. Günlüğe, URL'lere, tanı raporlarına veya ayar sayfasına geri yazılmaz; hata mesajlarında otomatik sansürlenir.</p>
+          </article>
+          <article class="card">
+            <h3>Varsayılan kapalı gelişmiş ayarlar</h3>
+            <p>Yazısız yayın geçişi (<code>cleanStream</code>) ve sıradaki bölümü önceden çevirme (<code>prefetchNext</code>) varsayılan kapalıdır. İkisi de kapalıyken oynatıcının oturum başlığına hiç bakılmaz.</p>
+          </article>
+          <article class="card">
+            <h3>Sayfa taklidine karşı koruma</h3>
+            <p>İçerik betikleri ile arka plan arasındaki komutlar sıkı bir izin listesiyle (<code>CONTENT_OK</code>) sınırlıdır. Kelime defteri gibi kullanıcı eylemlerinde <code>isTrusted</code> denetimi zorunludur.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="gecmis">
+      <div class="wrap">
+        <div class="sec-head">
+          <div class="sec-kicker">Sürüm Geçmişi</div>
+          <h2>Öne çıkan güncellemeler</h2>
+          <p>Tüm sürüm ayrıntıları ve CR Türkçe Altyazı dönemine ait geçmiş <a href="https://github.com/yusufyImz/Moore-Subtitles/blob/main/README.md">README</a> dosyasında yer alır.</p>
+        </div>
+        <div class="timeline">
+          <div class="tl-item">
+            <span class="tl-ver">v1.0.5 Final</span>
+            <p><strong>Çoklu Gemini anahtar havuzu</strong> (12 anahtara kadar <code>AQ.…</code>/<code>AIza…</code>), <strong>Warm Obsidian</strong> arayüz, canlı durum çubuğu, model önceliği (<code>Dengeli</code>/<code>Hızlı</code>/<code>Yüksek Kota</code>), Kota Koruma ve Duraklat anahtarları, <code>.ass</code> dışa aktarma, çift altyazı görünüm ayarları, 150 bölümlük önbellek, otomatik yoğunluk geçişi ve şarkı stili tespiti.</p>
+          </div>
+          <div class="tl-item">
+            <span class="tl-ver">v1.0.4</span>
+            <p>Geliştirilmiş Türkçe yazım ve ek çözümlemesi, konuşan renkleri, şarkı gizleme, kaymış paket algılama ve günlük kota göstergesi.</p>
+          </div>
+          <div class="tl-item">
+            <span class="tl-ver">v1.0.3</span>
+            <p>Model yetenek notları, seri bazlı hitap ayarı, dizi hafızası (şarkı/tabela), arka plan yazım denetimi ve deneme raporu.</p>
+          </div>
+          <div class="tl-item">
+            <span class="tl-ver">v1.0.0 – 1.0.2</span>
+            <p>Moore Subtitles adıyla sıfırdan modüler yeniden yazım, Gemini 3 uyumluluğu, Gemma 4 yedeği ve yerleşik Türkçe yazım denetimi.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="wrap">
+        <div class="callout">
+          <div>
+            <h3>İzlemeye hemen başla</h3>
+            <p>Moore Subtitles v1.0.5 kurulabilir paketini indir, birkaç saniyede tarayıcına ekle ve Crunchyroll bölümlerini Türkçe izle.</p>
+          </div>
+          <div class="cta-row" style="margin:0;">
+            <a class="btn btn-primary" href="https://github.com/yusufyImz/Moore-Subtitles/releases/latest">⬇ Son Sürümü İndir</a>
+            <a class="btn btn-ghost" href="https://github.com/yusufyImz/Moore-Subtitles/issues">Sorun Bildir</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <div class="foot-links">
+        <a href="https://github.com/yusufyImz/Moore-Subtitles">GitHub Deposu</a>
+        <a href="https://github.com/yusufyImz/Moore-Subtitles/releases">Sürümler</a>
+        <a href="https://github.com/yusufyImz/Moore-Subtitles/blob/main/README.md">Dokümantasyon</a>
+        <a href="https://github.com/yusufyImz/Moore-Subtitles/blob/main/LICENSE">MIT Lisansı</a>
+      </div>
+      <p>Moore Subtitles açık kaynaklıdır ve MIT lisansıyla dağıtılır. Çevrimdışı model: Helsinki-NLP OPUS-MT (CC BY 4.0) · Yazım listesi: FrequencyWords (CC BY-SA 4.0).</p>
+      <p class="disclaimer">
+        Bu eklenti Crunchyroll ile bağlantılı değildir ve Crunchyroll tarafından onaylanmamıştır. Crunchyroll, sahiplerinin ticari markasıdır.
+      </p>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
